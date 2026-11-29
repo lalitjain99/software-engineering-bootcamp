@@ -1,106 +1,107 @@
-# Topic 16 Hands-On Observations — Stage 4
+# Topic 16 Hands-On Observations — Stage 5
 
 ## Run information
 
-- Date: 19-Nov-2026
+- Date: 29-Nov-2026
 - Python version: 3.14.4
-- Command used: `$env:PYTHONPATH = (Get-Location).Path; uv run --group dev pytest tests -v`
-- Project path: `modules\01_Backend_Engineering\16_API_Versioning_And_Compatibility\Hands_On\Stage_4`
-- Test result: 10 passed
+- Command used: `python -m pytest tests -v`
+- Project path: `modules\\01_Backend_Engineering\\16_API_Versioning_And_Compatibility\\Hands_On\\Stage_5`
+- Test result: **12 passed**
 
-The Stage 4 suite uses FastAPI's `TestClient` and dependency overrides to test both routing behavior and the expand-and-contract response change. The v2 response schema now includes an optional `discount_percentage` field.
+Stage 5 implements the backfill phase of the expand-and-contract pattern. The v2 API field remains optional, while existing product records are populated safely.
 
-## Expand phase verification
+## Backfill implementation
 
-The fake service for the expand-phase tests contains two products:
+The repository initially contains:
 
-- Product 101 has no `discount_percentage` value.
-- Product 102 has `discount_percentage: 20`.
+- Product 101 without `discount_percentage`
+- Product 102 with an existing value of `20`
+- Product 103 without `discount_percentage`
 
-Because the v2 schema defines `discount_percentage` as optional with a default of `None`, product 101 is serialized as:
+The `backfill_missing_discounts()` operation:
 
-```json
-{
-  "id": 101,
-  "name": "Monitor",
-  "price": 999.99,
-  "category": "Electronics",
-  "stock": 3,
-  "discount_percentage": null
-}
-```
+1. Iterates through the stored products.
+2. Checks whether `discount_percentage` is missing.
+3. Assigns a default value of `0) only to records missing the field.
+4. Preserves existing values.
+5. Can safely be run more than once.
 
-Product 102 is serialized with the actual value:
+After backfill:
 
-```json
-{
-  "id": 102,
-  "name": "Keyboard",
-  "price": 99.99,
-  "category": "Electronics",
-  "stock": 6,
-  "discount_percentage": 20
-}
-```
+- Product 101 has `discount_percentage: 0`
+- Product 102 keeps `discount_percentage: 20`
+- Product 103 has `discount_percentage: 0`
 
-The v1 response for product 102 remains unchanged and contains only `id`, `name`, and `price`. This confirms that the additive v2 field does not alter the legacy v1 contract.
+## Test observations
 
-## Compatibility test observations
+The backfill tests verify:
 
-The compatibility test confirms that v1 and v2 still share the original fields:
+- The original records have the expected pre-backfill state.
+- Missing discount values are populated.
+- Existing discount values are not overwritten.
+- All products receive a value after the operation.
+- Running the operation twice produces the same final state.
+
+The full Stage 5 suite includes the earlier compatibility, routing, deprecation-header, and expand-phase tests. All 12 tests passed.
+
+## Important design observations
+
+### Why backfill is separate from the schema change
+
+The expand phase makes the new API field available without requiring every existing record to contain a value. Backfill then updates historical records in a controlled operation. Keeping these steps separate reduces deployment risk and allows the application to continue serving traffic during the migration.
+
+### Why the backfill is idempotent
+
+The operation checks for a missing key rather than blindly assigning a value to every record. Therefore, rerunning it does not change product 102's existing value of 20 or alter values already populated by an earlier run.
+
+### Why v1 remains unchanged
+
+The v1 response contract still exposes only the original fields:
 
 - `id`
 - `name`
 - `price`
 
-Version 1 continues to omit `category`, `stock`, and `discount_percentage`. Version 2 includes `category` and `stock`, and the expanded v2 schema may also include `discount_percentage`.
+The backfill changes stored product data but does not add new fields to v1 responses.
 
-## Deprecation header observations
+### Test isolation
 
-The v1 success and 404 tests pass and continue to verify:
-
-- `Deprecation: true`
-- `Sunset: Thu, 31 Dec 2026 23:59:59 GMT`
-- A successor `Link` header containing the requested product ID
-
-The v1 and v2 route behavior tests pass for existing and missing products. The v2 404 response remains a consistent error response without v1 deprecation headers.
+Product data is now initialized per `ProductRepository` instance instead of being stored as a shared class-level dictionary. This prevents one test's backfill operation from changing the initial state seen by another test.
 
 ## Questions
 
-### 1. What does “expand” mean in an expand-and-contract migration?
+### 1. What is a data backfill?
 
-Answer: Expand means adding the new optional field to the current API contract before removing or changing the old behavior. Existing clients tolerate additive JSON fields, while the provider is able to serve the new data.
+A data backfill is a controlled operation that populates or transforms existing records so they conform to a newly introduced data requirement.
 
-### 2. Why is `discount_percentage` optional in the v2 schema?
+### 2. Why should a backfill update only missing values?
 
-Answer: It allows v2 to support products that do not yet provide a discount. Pydantic returns `null` for a missing optional field, which avoids changing or rejecting existing v2 product records during expansion.
+Updating only missing values prevents the migration from overwriting valid data that may already have been set by users or newer application versions.
 
-### 3. Why should v1 remain unchanged during the expand phase?
+### 3. Why should a backfill be idempotent?
 
-Answer: V1 represents the legacy contract and may be consumed by clients that do not understand new fields. Its schema intentionally filters out `category`, `stock`, and `discount_percentage`, preserving the established v1 response shape.
+Production jobs may be interrupted, retried, or run more than once. An idempotent backfill produces the same final state each time and is safer to resume.
 
-### 4. Why can the new field be added to v2 but not returned directly from every product source?
+### 4. Why should large backfills usually be batched?
 
-Answer: The field is optional, so the API can expose a null value when source data does not contain it. Later, data migration or backend changes can populate the field for more products without breaking the v2 response model.
+Batching limits transaction size, lock duration, memory use, and transaction-log growth. It also makes the operation resumable if a batch fails.
 
-### 5. What should the contract do in the final “contract” phase?
+### 5. Is the field ready to become required now?
 
-Answer: After usage is monitored and v1 consumers have migrated, v1 can be sunset and removed. The final v2 contract can then continue without legacy compatibility constraints, and the optional field can become required only if all v2 product data guarantees it.
+Not yet. The backfill phase has populated the current sample data, but a production migration should also verify that all records are complete and that all application instances can handle the required field. The contract phase can then make the field non-optional.
 
-### 6. What does the fake service mean these tests do not cover?
+## Stage 5 checklist
 
-Answer: They do not verify repository persistence or real database migration behavior. They verify response schemas, route behavior, compatibility, deprecation metadata, and serialization of the optional field.
+- [x] Create a separate Stage 5 for the backfill phase
+- [x] Keep the v2 field optional during backfill
+- [x] Add a repository backfill operation
+- [x] Populate missing values with the default `0`
+- [x] Preserve existing discount values
+- [x] Verify idempotent behavior
+- [x] Initialize repository data per instance
+- [x] Add backfill tests
+- [x] Preserve the v1 response contract
+- [x] Run the complete Stage 5 suite
+- [x] All 12 tests passed
 
-## Stage 4 checklist
-
-- [x] Additive v2 field implemented in the response schema
-- [x] Missing optional value serialized as `null`
-- [x] Product with a discount returned the discount percentage
-- [x] Existing v1 contract remains unchanged
-- [x] Shared original fields remain compatible
-- [x] Expand-phase tests passed
-- [x] Full Stage 4 suite passes
-- [x] Legacy v2 test expectation updated for `discount_percentage`
-- [x] Observation answers completed
-
-> The expand phase intentionally changes v2 while preserving v1. The API contract remains compatible for clients that tolerate additive response fields; clients with strict response parsing should be validated before rollout.
+> Stage 5 completes the backfill phase. The next phase is the contract phase, where the new field can become required only after completeness and compatibility have been verified.
