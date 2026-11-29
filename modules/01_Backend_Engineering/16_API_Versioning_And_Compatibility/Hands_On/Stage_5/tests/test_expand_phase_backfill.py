@@ -1,10 +1,14 @@
+import pytest
 from repositories.products import ProductRepository
 
-product_repo = ProductRepository()
+@pytest.fixture
+def create_product_service():
+    product_repo = ProductRepository()
+    yield product_repo
 
 
-def test_product_before_backfill():
-    product_101 = product_repo.get_product(101)
+def test_product_before_backfill(create_product_service):
+    product_101 = create_product_service.get_product(101)
     assert product_101 == {
             "id": 101,
             "name": "Monitor",
@@ -13,7 +17,7 @@ def test_product_before_backfill():
             "stock": 3,
         }
 
-    product_102 = product_repo.get_product(102)
+    product_102 = create_product_service.get_product(102)
     assert product_102 == {
             "id": 102,
             "name": "Keyboard",
@@ -23,10 +27,19 @@ def test_product_before_backfill():
             "discount_percentage": 20
         }
 
+    product_103 = create_product_service.get_product(103)
+    assert product_103 == {
+            "id": 103,
+            "name": "Mouse",
+            "price": 9.99,
+            "category": "Electronics",
+            "stock": 6
+        }
 
-def test_product_after_backfill():
-    product_repo.backfill_missing_discounts()
-    product_101 = product_repo.get_product(101)
+
+def test_product_after_backfill(create_product_service):
+    create_product_service.backfill_missing_discounts()
+    product_101 = create_product_service.get_product(101)
     assert product_101 == {
             "id": 101,
             "name": "Monitor",
@@ -36,7 +49,7 @@ def test_product_after_backfill():
             "discount_percentage": 0
         }
     
-    product_102 = product_repo.get_product(102)
+    product_102 = create_product_service.get_product(102)
     assert product_102 == {
             "id": 102,
             "name": "Keyboard",
@@ -46,7 +59,7 @@ def test_product_after_backfill():
             "discount_percentage": 20
         }
 
-    product_103 = product_repo.get_product(103)
+    product_103 = create_product_service.get_product(103)
     assert product_103 == {
             "id": 103,
             "name": "Mouse",
@@ -56,9 +69,9 @@ def test_product_after_backfill():
             "discount_percentage": 0
         }
 
-    product_repo.backfill_missing_discounts()
-    
-    product_101 = product_repo.get_product(101)
+    create_product_service.backfill_missing_discounts()
+
+    product_101 = create_product_service.get_product(101)
     assert product_101 == {
             "id": 101,
             "name": "Monitor",
@@ -68,7 +81,7 @@ def test_product_after_backfill():
             "discount_percentage": 0
         }
     
-    product_102 = product_repo.get_product(102)
+    product_102 = create_product_service.get_product(102)
     assert product_102 == {
             "id": 102,
             "name": "Keyboard",
@@ -78,7 +91,7 @@ def test_product_after_backfill():
             "discount_percentage": 20
         }
     
-    product_103 = product_repo.get_product(103)
+    product_103 = create_product_service.get_product(103)
     assert product_103 == {
             "id": 103,
             "name": "Mouse",
