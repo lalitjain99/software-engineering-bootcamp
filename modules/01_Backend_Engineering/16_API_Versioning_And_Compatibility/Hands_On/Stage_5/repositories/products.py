@@ -2,14 +2,14 @@ class ProductRepository:
     
     def __init__(self):
         self.products = {
-            1:{
+            1: {
                 "id": 101,
                 "name": "Monitor",
                 "price": 999.99,
                 "category": "Electronics",
                 "stock": 3,
             },
-            2:{
+            2: {
                 "id": 102,
                 "name": "Keyboard",
                 "price": 99.99,
@@ -17,7 +17,7 @@ class ProductRepository:
                 "stock": 6,
                 "discount_percentage": 20
             },
-            3:{
+            3: {
                 "id": 103,
                 "name": "Mouse",
                 "price": 9.99,
@@ -38,5 +38,4 @@ class ProductRepository:
         for product in self.products.values():
             if "discount_percentage" not in product:
                 product["discount_percentage"] = 0
-                product_updated +=1
-        print(f"total product updated {product_updated}")
+                product_updated += 1

@@ -1,4 +1,5 @@
 import pytest
+
 from repositories.products import ProductRepository
 
 @pytest.fixture
