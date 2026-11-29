@@ -2,6 +2,18 @@
 
 All meaningful changes to the Software Engineering Bootcamp roadmap are recorded here.
 
+## 2026-11-29
+
+### Completed
+
+- Topic 16 Stage 4: expand phase for the optional `discount_percentage` field, with v1 remaining unchanged.
+- Topic 16 Stage 5: repository backfill for missing discount values, preservation of existing values, per-instance repository state, and idempotency tests.
+- Topic 16 Stage 5 observations documenting the complete suite result: 12 tests passed.
+
+### Next
+
+- Begin Topic 16 Stage 6 contract phase: make `discount_percentage` required after backfill verification.
+
 ## 2026-11-18
 
 ### Completed
