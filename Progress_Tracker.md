@@ -4,7 +4,7 @@
 
 🟢 Revision Checkpoint 01 complete — Topics 01–08
 
-Topics 01–15 and Revision Checkpoint 01 are complete; Topic 16 Stages 1–2 are complete and later stages remain in progress.
+Topics 01–15 and Revision Checkpoint 01 are complete; Topic 16 Stages 1–5 are complete and Stage 6 remains in progress.
 
 ## Goals
 
@@ -117,9 +117,11 @@ Topics 01–15 and Revision Checkpoint 01 are complete; Topic 16 Stages 1–2 ar
 | `Hands_On/Stage_1` | 🟢 Implementation and observations complete |
 | `Hands_On/Stage_2` | 🟢 Compatibility tests and observations complete |
 | `Hands_On/Stage_3` | 🟢 Deprecation headers, tests, and observations complete |
+| `Hands_On/Stage_4` | 🟢 Expand phase, tests, and observations complete |
+| `Hands_On/Stage_5` | 🟢 Backfill phase, tests, and observations complete |
 | Topic status | 🟡 In progress |
 
-Later Topic 16 stages will cover expand-and-contract migration behavior and API-version monitoring.
+Stage 6 will cover the contract phase: making the new field required after backfill verification.
 
 ## Continuous Threads
 
@@ -152,10 +154,10 @@ See [Revision and Continuous Practice Plan](REVISION_AND_CONTINUOUS_PRACTICE.md)
 
 ## Current Next Actions
 
-1. Begin Topic 16 Stage 4: expand-and-contract migration behavior and version monitoring.
+1. Begin Topic 16 Stage 6: contract-phase validation and required-field enforcement.
 2. Revisit recorded weak areas at their planned roadmap points.
 3. Continue evolving the Topic 08 Product API as the capstone baseline.
 4. Record one private, anonymized leadership-journal entry.
 5. Complete the weekly closed-book recall and light coding exercise.
 
-Last updated: 2026-11-18
+Last updated: 2026-11-29
