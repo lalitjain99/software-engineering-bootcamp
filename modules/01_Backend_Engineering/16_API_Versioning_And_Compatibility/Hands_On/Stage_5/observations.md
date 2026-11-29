@@ -22,7 +22,7 @@ The `backfill_missing_discounts()` operation:
 
 1. Iterates through the stored products.
 2. Checks whether `discount_percentage` is missing.
-3. Assigns a default value of `0) only to records missing the field.
+3. Assigns a default value of `0` only to records missing the field.
 4. Preserves existing values.
 5. Can safely be run more than once.
 
