@@ -122,10 +122,10 @@ The application grows step by step. Each topic starts from the previous design a
     - Notes, interview guide, four-stage hands-on implementation, lifecycle verification, and observations complete
     - [Interview guide](modules/01_Backend_Engineering/15_FastAPI_Architecture_And_Dependency_Management/Interview.md), [hands-on lab](modules/01_Backend_Engineering/15_FastAPI_Architecture_And_Dependency_Management/Hands_On/README.md), and [observations](modules/01_Backend_Engineering/15_FastAPI_Architecture_And_Dependency_Management/Hands_On/observations.md)
 
-16. 🟡 **[API versioning and compatibility](modules/01_Backend_Engineering/16_API_Versioning_And_Compatibility/Notes.md)**
+16. 🟢 **[API versioning and compatibility](modules/01_Backend_Engineering/16_API_Versioning_And_Compatibility/Notes.md)**
     - Backward-compatible evolution, breaking changes, versioning strategies, deprecation, migration, and rolling schema compatibility
-    - Stages 1–5 complete: versioned Product API, compatibility tests, v1 deprecation signaling, expand-phase rollout, and backfill validation; Stage 6 contract work remains
-    - [Interview guide](modules/01_Backend_Engineering/16_API_Versioning_And_Compatibility/Interview.md), [hands-on lab](modules/01_Backend_Engineering/16_API_Versioning_And_Compatibility/Hands_On/README.md), and Stage 1–5 observations are complete
+    - Stages 1–6 complete: versioned Product API, compatibility tests, deprecation signaling, expand, backfill, and contract validation
+    - [Interview guide](modules/01_Backend_Engineering/16_API_Versioning_And_Compatibility/Interview.md), [hands-on lab](modules/01_Backend_Engineering/16_API_Versioning_And_Compatibility/Hands_On/README.md), and Stage 1–6 observations are complete
 
 After the foundations above, focused topics will deepen:
 
@@ -210,4 +210,4 @@ Topic/
 - End of each phase: mixed mock interview and capstone architecture review
 - Current plan: [Revision and Continuous Practice](REVISION_AND_CONTINUOUS_PRACTICE.md)
 
-Last updated: 2026-11-29
+Last updated: 2026-11-30
