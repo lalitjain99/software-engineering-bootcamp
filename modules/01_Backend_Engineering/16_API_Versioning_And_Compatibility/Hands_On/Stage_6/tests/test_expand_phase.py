@@ -13,7 +13,8 @@ class FakeProductService:
             "name": "Monitor",
             "price": 999.99,
             "category": "Electronics",
-            "stock": 3
+            "stock": 3,
+            "discount_percentage": 0
         }
 
         if product_id == 102:
@@ -48,7 +49,7 @@ def test_v2_expand_phase_success(client):
         "price": 999.99,
         "category": "Electronics",
         "stock": 3,
-        "discount_percentage": None
+        "discount_percentage": 0
     }
 
     response = client.get("/api/v2/products/102")

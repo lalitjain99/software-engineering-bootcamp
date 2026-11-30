@@ -14,6 +14,7 @@ class FakeProductService:
                 "price": 499.96,
                 "category": "Clothing",
                 "stock": 4,
+                "discount_percentage": 0
             }
         
         raise ProductNotFoundError(product_id=product_id)
@@ -39,6 +40,7 @@ def test_get_products_v2_success(client):
     assert data["price"] == 499.96
     assert data["category"] == "Clothing"
     assert data["stock"] == 4
+    assert data["discount_percentage"] == 0
 
 def test_get_products_v2_missing_product(client):
     response = client.get("/api/v2/products/999")

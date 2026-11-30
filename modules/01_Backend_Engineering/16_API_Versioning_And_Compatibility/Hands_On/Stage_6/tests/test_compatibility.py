@@ -13,7 +13,8 @@ class FakeProductService:
                 "name": "Fan",
                 "price": 4999.91,
                 "category": "Electronics",
-                "stock": 5
+                "stock": 5,
+                "discount_percentage": 0
             }
         raise ProductNotFoundError(product_id=product_id)
 
@@ -51,6 +52,7 @@ def test_shared_product_fields_are_compatible(client):
     assert data_v2["price"] == 4999.91
     assert data_v2["category"] == "Electronics"
     assert data_v2["stock"] == 5
+    assert data_v2["discount_percentage"] == 0
 
     assert data_v1["id"] == data_v2["id"]
     assert data_v1["name"] == data_v2["name"]

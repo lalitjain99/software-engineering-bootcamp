@@ -13,7 +13,8 @@ class FakeProductService:
                 "name": "Fan",
                 "price": 4999.91,
                 "category": "Electronics",
-                "stock": 5
+                "stock": 5,
+                "discount_percentage": 0
             }
         raise ProductNotFoundError(product_id=product_id)
 
@@ -68,7 +69,7 @@ def test_get_product_v2_success(client):
         "price": 4999.91,
         "category": "Electronics",
         "stock": 5,
-        "discount_percentage": None
+        "discount_percentage": 0
     }
     assert "deprecation" not in response.headers
     assert "sunset" not in response.headers
