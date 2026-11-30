@@ -2,6 +2,19 @@
 
 All meaningful changes to the Software Engineering Bootcamp roadmap are recorded here.
 
+## 2026-11-30
+
+### Completed
+
+- Topic 16 Stage 6: contract phase requiring `discount_percentage` in the v2 response schema.
+- Stage 6 contract tests verifying that backfilled records validate successfully and pre-backfill records fail validation.
+- Complete Topic 16 suite: 14 tests passed.
+- Topic 16 hands-on observations updated through the expand, backfill, and contract phases.
+
+### Next
+
+- Begin the next planned backend topic or revision checkpoint.
+
 ## 2026-11-29
 
 ### Completed
