@@ -1,4 +1,3 @@
-from typing import Optional
 from pydantic import BaseModel
 
 
@@ -8,4 +7,4 @@ class ProductResponse(BaseModel):
     price: float
     category: str
     stock: int
-    discount_percentage: int
+    discount_percentage: float
