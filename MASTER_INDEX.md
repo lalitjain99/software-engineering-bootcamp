@@ -127,6 +127,12 @@ The application grows step by step. Each topic starts from the previous design a
     - Stages 1–6 complete: versioned Product API, compatibility tests, deprecation signaling, expand, backfill, and contract validation
     - [Interview guide](modules/01_Backend_Engineering/16_API_Versioning_And_Compatibility/Interview.md), [hands-on lab](modules/01_Backend_Engineering/16_API_Versioning_And_Compatibility/Hands_On/README.md), and Stage 1–6 observations are complete
 
+
+17. 🟡 **[Authentication and authorization](modules/01_Backend_Engineering/17_Authentication_And_Authorization/Notes.md)**
+    - Authentication fundamentals, session cookies, access tokens, JWTs, and certificate authentication/mTLS
+    - Focused notes are available for authentication fundamentals, session-cookie authentication, token authentication, JWT authentication, and certificate authentication/mTLS
+    - Hands-on implementation, interview guide, and final observations are pending
+
 After the foundations above, focused topics will deepen:
 
 - FastAPI architecture and dependency management
@@ -210,4 +216,4 @@ Topic/
 - End of each phase: mixed mock interview and capstone architecture review
 - Current plan: [Revision and Continuous Practice](REVISION_AND_CONTINUOUS_PRACTICE.md)
 
-Last updated: 2026-11-30
+Last updated: 2026-12-01
