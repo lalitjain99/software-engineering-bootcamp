@@ -126,10 +126,128 @@ API -> validates token -> identifies user
 
 Sessions and tokens are different state-management choices. They are not automatically more or less secure; their security depends on storage, expiry, transport, validation, and revocation design.
 
+## Session-cookie authentication example
+
+With session-cookie authentication, the server stores the session data and the browser stores only an opaque session identifier.
+
+### Login
+
+The client submits credentials:
+
+```http
+POST /login
+Content-Type: application/json
+
+{
+  "email": "lalit@example.com",
+  "password": "secret"
+}
+```
+
+After verifying the password, the server:
+
+1. Generates a random session ID.
+2. Stores the session server-side.
+3. Sends the session ID as a cookie.
+
+Example response:
+
+```http
+HTTP/1.1 200 OK
+Set-Cookie: session_id=abc123; HttpOnly; Secure; SameSite=Lax; Max-Age=3600
+```
+
+The server-side session might contain:
+
+```text
+session_id: abc123
+user_id: 42
+expires_at: ...
+```
+
+### Authenticated request
+
+The browser automatically sends the cookie:
+
+```http
+GET /orders/123
+Cookie: session_id=abc123
+```
+
+The API looks up the session, identifies user 42, checks authorization, and then processes the request.
+
+### Logout
+
+The server deletes the session and expires the cookie:
+
+```http
+Set-Cookie: session_id=; Max-Age=0; HttpOnly; Secure; SameSite=Lax
+```
+
+### Cookie security flags
+
+- `HttpOnly`: JavaScript cannot read the cookie.
+- `Secure`: the cookie is sent only over HTTPS.
+- `SameSite`: helps reduce cross-site request forgery.
+- `Max-Age` or `Expires`: limits the session lifetime.
+
+The cookie should contain a random identifier, not a password or sensitive user data.
+
+## Certificate authentication and mutual TLS
+
+Certificate authentication is commonly used for service-to-service identity. A frequent form is mutual TLS, or mTLS.
+
+Normal HTTPS authenticates only the server:
+
+```text
+Client verifies server
+```
+
+mTLS authenticates both sides:
+
+```text
+Client verifies server
+Server verifies client
+```
+
+### Example
+
+Suppose `order-service` calls `payment-service`. The payment service trusts certificates issued by the company's internal Certificate Authority.
+
+```bash
+curl https://payment.internal/charges \
+  --cert order-service.crt \
+  --key order-service.key \
+  --cacert company-ca.crt
+```
+
+The private key remains on `order-service`; it is never sent directly.
+
+### Certificate-authentication flow
+
+1. The payment service presents its server certificate.
+2. The order service verifies the server certificate.
+3. The payment service requests a client certificate.
+4. The order service presents its client certificate.
+5. The payment service verifies the certificate issuer, expiry, revocation status, and service identity.
+6. The request is authenticated as `order-service`.
+7. Authorization determines what that service may do.
+
+The service identity can come from the certificate Subject, Common Name, Subject Alternative Name, fingerprint, or a dedicated identity extension.
+
+Example policy:
+
+```text
+order-service -> may create payment requests
+reporting-service -> read-only access
+```
+
+Certificate authentication is useful for internal APIs, banking integrations, devices, VPNs, and service-to-service communication. It is operationally more complex for ordinary user login because certificates must be issued, renewed, stored, and revoked.
+
 ## Security principles
 
 - Use HTTPS for credentials, tokens, and session cookies.
-- Never log passwords, access tokens, API keys, or session identifiers.
+- Never log passwords, access tokens, API keys, private keys, or session identifiers.
 - Keep access tokens short-lived.
 - Validate token issuer, audience, signature, and expiry.
 - Apply authorization checks to the requested resource, not only to the endpoint.
@@ -137,6 +255,7 @@ Sessions and tokens are different state-management choices. They are not automat
 - Do not treat a valid identity as permission to access every resource.
 - Avoid putting sensitive information in token payloads merely because the token is encoded.
 - Use secure, HttpOnly, and appropriately scoped cookies for browser sessions.
+- Protect client private keys and rotate certificates before expiry.
 
 ## Example mental model
 
