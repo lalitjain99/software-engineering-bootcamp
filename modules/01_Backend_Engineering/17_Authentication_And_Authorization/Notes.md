@@ -22,10 +22,11 @@ Topic 17 is organized into focused notes so each concept can be studied from fir
    - Token validation and expiry
    - Secure storage, revocation, and common mistakes
 
-4. JWT — planned
-   - JWT structure
-   - Claims, signatures, and validation
-   - Common JWT mistakes
+4. [JWT authentication](04_JWT_Authentication.md)
+   - JWT structure: header, payload, and signature
+   - Standard and custom claims
+   - Symmetric and asymmetric signing
+   - Validation, key rotation, expiry, and revocation
 
 5. OAuth2 and OpenID Connect — planned
    - Delegated authorization
