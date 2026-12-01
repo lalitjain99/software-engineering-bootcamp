@@ -16,17 +16,17 @@ Topic 17 is organized into focused notes so each concept can be studied from fir
    - Cookie security flags
    - Session storage and operational concerns
 
-3. [Token authentication](03_Token_Authentication.md)
+3. Token authentication — planned
    - Access tokens and refresh tokens
    - Token validation
    - Token expiry and revocation
 
-4. [JWT](04_JWT.md)
+4. JWT — planned
    - JWT structure
    - Claims, signatures, and validation
    - Common JWT mistakes
 
-5. [OAuth2 and OpenID Connect](05_OAuth2_And_OpenID_Connect.md)
+5. OAuth2 and OpenID Connect — planned
    - Delegated authorization
    - Identity tokens and access tokens
    - Authorization-code flow
@@ -36,16 +36,16 @@ Topic 17 is organized into focused notes so each concept can be studied from fir
    - Client certificates
    - Service identity and certificate lifecycle
 
-7. [Authorization models](07_Authorization_Models.md)
+7. Authorization models — planned
    - Roles, permissions, scopes, and ownership
    - RBAC and resource-level authorization
 
-8. [FastAPI implementation](08_FastAPI_Implementation.md)
+8. FastAPI implementation — planned
    - Authentication dependencies
    - Current-user resolution
    - Authorization checks in routes and services
 
-9. [Security and operations](09_Security_And_Operations.md)
+9. Security and operations — planned
    - Secret storage
    - Rotation, revocation, monitoring, and incident response
    - Common production mistakes
