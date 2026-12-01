@@ -4,7 +4,7 @@
 
 🟢 Revision Checkpoint 01 complete — Topics 01–08
 
-Topics 01–16 and Revision Checkpoint 01 are complete.
+Topics 01–16 and Revision Checkpoint 01 are complete. Topic 17 is in progress.
 
 ## Goals
 
@@ -122,6 +122,16 @@ Topics 01–16 and Revision Checkpoint 01 are complete.
 | `Hands_On/Stage_6` | 🟢 Contract phase, tests, and observations complete |
 | Topic status | 🟢 Complete |
 
+
+## Topic 17 Progress
+
+| Deliverable | Status |
+|---|:---:|
+| Focused notes | 🟢 Authentication fundamentals, session cookies, token authentication, certificates/mTLS, and JWT notes created |
+| `Interview.md` | ⚪ To be created after topic QA |
+| `Hands_On/` | ⚪ To be created after the lecture and QA |
+| Topic status | 🟡 In progress |
+
 ## Continuous Threads
 
 | Thread | Status | Current action |
@@ -153,10 +163,10 @@ See [Revision and Continuous Practice Plan](REVISION_AND_CONTINUOUS_PRACTICE.md)
 
 ## Current Next Actions
 
-1. Begin the next planned backend topic or revision checkpoint.
+1. Continue Topic 17 with JWT questions, hands-on implementation, and interview preparation.
 2. Revisit recorded weak areas at their planned roadmap points.
 3. Continue evolving the Topic 08 Product API as the capstone baseline.
 4. Record one private, anonymized leadership-journal entry.
 5. Complete the weekly closed-book recall and light coding exercise.
 
-Last updated: 2026-11-30
+Last updated: 2026-12-01
