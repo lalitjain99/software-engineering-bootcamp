@@ -18,7 +18,7 @@ Topics 01–16 and Revision Checkpoint 01 are complete. Topic 17 is in progress.
 | Phase | Focus | Target weeks | Status | Completion |
 |---|---|---:|:---:|---:|
 | 0 | Skills audit and setup | 0–1 | 🟡 | 35% |
-| 1 | Backend engineering depth | 1–14 | 🟡 | 50% |
+| 1 | Backend engineering depth | 1–17+ | 🟡 | 75% |
 | 2 | System design | 15–24 | ⚪ | 0% |
 | 3 | DevOps, cloud, and production | 25–32 | ⚪ | 0% |
 | 4 | Leadership and interview synthesis | 33–36 | ⚪ | 0% |
