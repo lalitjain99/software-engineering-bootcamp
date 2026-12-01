@@ -86,7 +86,7 @@ Topics 01–16 and Revision Checkpoint 01 are complete. Topic 17 is in progress.
 | Deliverable | Status |
 |---|:---:|
 | `Notes.md` | 🟢 First-principles lecture created |
-| `Interview.md` | ⚪ To be created after chat Q&A |
+| `Interview.md` | 🟢 Chat answers reviewed and guide created |
 | `Hands_On/` | 🟢 Lab and observations complete |
 | Topic completion | 🟢 Complete |
 
@@ -160,6 +160,10 @@ See [Revision and Continuous Practice Plan](REVISION_AND_CONTINUOUS_PRACTICE.md)
 | 11 | [Topic 11 — Handling multiple tasks](modules/01_Backend_Engineering/11_Handling_Multiple_Tasks/Notes.md) | A | Choose execution model for each workload | 🟢 | 🟢 | — |
 | 12 | [Topic 12 — Background workers and queues](modules/01_Backend_Engineering/12_Background_Workers_And_Queues/Notes.md) | A | Add durable background work to the capstone | 🟢 | 🟢 | — |
 | 13 | [Topic 13 — Retries and idempotency](modules/01_Backend_Engineering/13_Retries_Idempotency_And_Safe_State_Transitions/Notes.md) | A | Add safe retries and state transitions | 🟢 | 🟢 | — |
+| 14 | [Topic 14 — Application reliability and observability](modules/01_Backend_Engineering/14_Application_Reliability_And_Observability/Notes.md) | A | Add observability and reliability controls to the capstone | 🟢 | 🟢 | — |
+| 15 | [Topic 15 — FastAPI architecture and dependency management](modules/01_Backend_Engineering/15_FastAPI_Architecture_And_Dependency_Management/Notes.md) | A | Add explicit composition and managed resource lifetimes | 🟢 | 🟢 | — |
+| 16 | [Topic 16 — API versioning and compatibility](modules/01_Backend_Engineering/16_API_Versioning_And_Compatibility/Notes.md) | A | Evolve the Product API safely through expand, backfill, and contract | 🟢 | 🟢 | — |
+| 17 | [Topic 17 — Authentication and authorization](modules/01_Backend_Engineering/17_Authentication_And_Authorization/Notes.md) | A | Add identity and authorization boundaries to the capstone | 🟡 Notes in progress; hands-on and interview pending | ⬜ | — |
 
 ## Current Next Actions
 
