@@ -2,6 +2,20 @@
 
 All meaningful changes to the Software Engineering Bootcamp roadmap are recorded here.
 
+
+## 2026-12-01
+
+### In Progress
+
+- Topic 17: Authentication and authorization.
+- Added focused notes for authentication fundamentals, session-cookie authentication, token authentication, and certificate authentication/mTLS.
+- Added JWT authentication notes covering token structure, claims, signing, validation, key rotation, expiry, revocation, and common mistakes.
+- Split the topic notes into focused files so each authentication mechanism can be studied independently.
+
+### Next
+
+- Continue Topic 17 with JWT Q&A, hands-on implementation, interview guide, and observations.
+
 ## 2026-11-30
 
 ### Completed
