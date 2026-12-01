@@ -16,10 +16,11 @@ Topic 17 is organized into focused notes so each concept can be studied from fir
    - Cookie security flags
    - Session storage and operational concerns
 
-3. Token authentication — planned
+3. [Token authentication](03_Token_Authentication.md)
    - Access tokens and refresh tokens
-   - Token validation
-   - Token expiry and revocation
+   - Bearer-token behavior
+   - Token validation and expiry
+   - Secure storage, revocation, and common mistakes
 
 4. JWT — planned
    - JWT structure
