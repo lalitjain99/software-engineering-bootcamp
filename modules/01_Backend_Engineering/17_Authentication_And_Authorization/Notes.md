@@ -28,10 +28,11 @@ Topic 17 is organized into focused notes so each concept can be studied from fir
    - Symmetric and asymmetric signing
    - Validation, key rotation, expiry, and revocation
 
-5. OAuth2 and OpenID Connect — planned
-   - Delegated authorization
-   - Identity tokens and access tokens
-   - Authorization-code flow
+5. [OAuth 2.0 and OpenID Connect](05_OAuth2_And_OpenID_Connect.md)
+   - Delegated authorization and the main protocol actors
+   - Authorization-code flow with PKCE
+   - Access tokens versus ID tokens
+   - Scopes, consent, state, nonce, and service-to-service authentication
 
 6. [Certificate authentication and mutual TLS](06_Certificate_Authentication_And_mTLS.md)
    - Server-only TLS versus mTLS
