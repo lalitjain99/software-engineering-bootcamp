@@ -10,7 +10,8 @@ dependencies = [
     "grpcio",
     "grpcio-tools",
     "uuid",
-    "sqlalchemy>=2.0"
+    "sqlalchemy>=2.0",
+    "PyJWT"
 ]
 
 [dependency-groups]
