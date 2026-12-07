@@ -22,4 +22,19 @@ def create_access_token(user_id: str, user_role: str):
         algorithm="HS256",
     )
     return token
+
+def decode_access_token(token):
+    try:
+        payload = jwt.decode(
+            token,
+            JWT_SECRET,
+            algorithms=["HS256"],
+        )
+        return payload
+    except jwt.ExpiredSignatureError:
+        # The token's exp claim is in the past.
+        return None
+    except jwt.InvalidTokenError:
+        # The token is malformed, has a bad signature, or fails validation.
+        return None
     
