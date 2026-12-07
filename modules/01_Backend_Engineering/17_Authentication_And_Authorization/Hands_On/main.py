@@ -1,4 +1,5 @@
-from fastapi import FastAPI, HTTPException, Header
+from fastapi import FastAPI, HTTPException, Header, Depends
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from security import create_access_token, decode_access_token
 
 
@@ -10,6 +11,8 @@ data = {
     "password": "abc",
      "role": "customer" }
 }
+
+bearer_scheme = HTTPBearer(auto_error=False)
 
 @app.post("/auth/login")
 def login(user: str, password: str):
@@ -27,13 +30,13 @@ def login(user: str, password: str):
 
 
 @app.get("/profile")
-def get_profile(authorization: str | None = Header(default=None)):
-    if not authorization or not authorization.startswith("Bearer "):
+def get_profile(credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme)):
+    if not credentials or not credentials.scheme == "Bearer":
         raise HTTPException(
             status_code=401,
-            detail="Unauthorized"
+            detail="Missing Bearer token"
         )
-    token = authorization.removeprefix("Bearer ")
+    token = credentials.credentials
     token = token.strip()
     if not token:
         raise HTTPException(
