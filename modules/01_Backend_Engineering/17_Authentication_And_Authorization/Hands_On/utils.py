@@ -5,7 +5,7 @@ from security import decode_access_token
 bearer_scheme = HTTPBearer(auto_error=False)
 
 
-def get_current_claims(credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme)):
+def get_current_claims(credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme)) -> dict:
     if not credentials or not credentials.scheme == "Bearer":
         raise HTTPException(
             status_code=401,
@@ -21,8 +21,8 @@ def get_current_claims(credentials: HTTPAuthorizationCredentials | None = Depend
     
     validated_claims = decode_access_token(token)
     if validated_claims is None:
-            raise HTTPException(
-                status_code=401,
-                detail="Invalid or expired access token",
-            )
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid or expired access token",
+        )
     return validated_claims

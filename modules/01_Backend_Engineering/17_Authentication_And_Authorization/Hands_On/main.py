@@ -22,7 +22,6 @@ def login(user: str, password: str):
     for value in data.values():
         if value["user"] == user and value["password"] == password:
             token = create_access_token(user_id=user, user_role=value["role"])
-            # print(jwt.decode(token, key=JWT_SECRET, algorithms=["HS256"]))
             return {
                 "access_token": token,
                 "token_type": "bearer"
@@ -43,7 +42,7 @@ def get_admin_profile(claims = Depends(get_current_claims)):
             status_code=403,
             detail="authentication succeeded, but permission is insufficient"
         )
-    return {"user": "you are a admin user"}
+    return {"user": "you are an admin user"}
 
 
 
