@@ -35,7 +35,12 @@ def get_profile(authorization: str | None = Header(default=None)):
             detail="Unauthorized"
         )
     token = authorization.removeprefix("Bearer ")
-    if token is not None:
-        return {"token": token}
+    token = token.strip()
+    if not token:
+        raise HTTPException(
+            status_code=401,
+            detail="Unauthorized"
+        )
+        
 
 
