@@ -10,7 +10,7 @@ def client():
 
 
 def test_auth_login_valid_credentials(client):
-    response = client.post("/auth/login",params={"user":"lalit","password":"abc"})
+    response = client.post("/auth/login",params={"user":"lalit", "password":"abc"})
     assert response.status_code == 200
     data = response.json()
     assert "access_token" in data
@@ -18,6 +18,6 @@ def test_auth_login_valid_credentials(client):
 
 
 def test_auth_login_invalid_credentials(client):
-    response = client.post("/auth/login", params={"user":"lalit","password":"adddbc"})
+    response = client.post("/auth/login", params={"user":"lalit", "password":"adddbc"})
     assert response.status_code == 401
     assert response.json() == {"detail": "Invalid username or password"}
