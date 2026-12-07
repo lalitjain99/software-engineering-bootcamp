@@ -41,6 +41,7 @@ def get_profile(authorization: str | None = Header(default=None)):
             status_code=401,
             detail="Unauthorized"
         )
-        
+
+    return token
 
 
