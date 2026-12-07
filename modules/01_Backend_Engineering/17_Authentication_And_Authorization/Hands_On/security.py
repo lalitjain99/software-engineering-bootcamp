@@ -1,7 +1,8 @@
 import jwt
+import secrets
 from datetime import datetime, timedelta, timezone
 
-JWT_SECRET = "local-development-secret"
+JWT_SECRET = secrets.token_hex(32)
 
 
 def create_access_token(user_idn,user_role):
