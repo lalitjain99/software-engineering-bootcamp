@@ -20,4 +20,9 @@ def get_current_claims(credentials: HTTPAuthorizationCredentials | None = Depend
         )
     
     validated_claims = decode_access_token(token)
+    if validated_claims is None:
+            raise HTTPException(
+                status_code=401,
+                detail="Invalid or expired access token",
+            )
     return validated_claims

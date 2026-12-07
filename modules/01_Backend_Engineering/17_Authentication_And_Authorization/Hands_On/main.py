@@ -1,5 +1,5 @@
-from fastapi import FastAPI, HTTPException, Header, Depends
-from security import create_access_token, decode_access_token
+from fastapi import FastAPI, HTTPException, Depends
+from security import create_access_token
 from utils import get_current_claims
 
 
@@ -34,19 +34,13 @@ def login(user: str, password: str):
 
 @app.get("/profile")
 def get_profile(claims = Depends(get_current_claims)):
-    
-    if claims is None:
-        raise HTTPException(
-            status_code=401,
-            detail="Invalid or expired access token",
-        )
     return claims
 
 @app.get("/admin")
 def get_admin_profile(claims = Depends(get_current_claims)):
     if claims.get("role") != "admin":
         raise HTTPException(
-            status_code= 403,
+            status_code=403,
             detail="authentication succeeded, but permission is insufficient"
         )
     return {"user": "you are a admin user"}
