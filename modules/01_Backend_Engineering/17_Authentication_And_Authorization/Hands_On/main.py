@@ -1,6 +1,6 @@
 from fastapi import FastAPI, HTTPException, Header, Depends
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from security import create_access_token, decode_access_token
+from utils import get_current_claims
 
 
 app = FastAPI(title="JWT demonstration")
@@ -9,10 +9,13 @@ data = {
     1:
     {"user": "lalit",
     "password": "abc",
-     "role": "admin" }
+     "role": "admin" },
+    2:
+    {"user": "Sheffy",
+    "password": "abcd",
+     "role": "customer" }
 }
 
-bearer_scheme = HTTPBearer(auto_error=False)
 
 @app.post("/auth/login")
 def login(user: str, password: str):
@@ -30,56 +33,23 @@ def login(user: str, password: str):
 
 
 @app.get("/profile")
-def get_profile(credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme)):
-    if not credentials or not credentials.scheme == "Bearer":
-        raise HTTPException(
-            status_code=401,
-            detail="Missing Bearer token"
-        )
-    token = credentials.credentials
-    token = token.strip()
-    if not token:
-        raise HTTPException(
-            status_code=401,
-            detail="Unauthorized"
-        )
-
-    validated_claims = decode_access_token(token)
-    if validated_claims is None:
+def get_profile(claims = Depends(get_current_claims)):
+    
+    if claims is None:
         raise HTTPException(
             status_code=401,
             detail="Invalid or expired access token",
         )
-    return validated_claims
+    return claims
 
 @app.get("/admin")
-def get_role(credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme)):
-    if not credentials or not credentials.scheme == "Bearer":
-        raise HTTPException(
-            status_code=401,
-            detail="Missing Bearer token"
-        )
-    token = credentials.credentials
-    token = token.strip()
-    if not token:
-        raise HTTPException(
-            status_code=401,
-            detail="Unauthorized"
-        )
-    
-    validated_claims = decode_access_token(token)
-    if validated_claims is None:
-        raise HTTPException(
-            status_code=401,
-            detail="Invalid or expired access token",
-        )
-
-    if validated_claims["role"] != "admin":
+def get_admin_profile(claims = Depends(get_current_claims)):
+    if claims.get("role") != "admin":
         raise HTTPException(
             status_code= 403,
             detail="authentication succeeded, but permission is insufficient"
         )
-    return {"valid user": "you have permission to access database"}
+    return {"user": "you are a admin user"}
 
 
 
