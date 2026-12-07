@@ -27,13 +27,15 @@ def login(user: str, password: str):
                 "token_type": "bearer"
             }
     raise HTTPException(
-        status_code=401
+        status_code=401,
+        detail="Invalid username or password"
     )
 
 
 @app.get("/profile")
 def get_profile(claims = Depends(get_current_claims)):
     return claims
+
 
 @app.get("/admin")
 def get_admin_profile(claims = Depends(get_current_claims)):
