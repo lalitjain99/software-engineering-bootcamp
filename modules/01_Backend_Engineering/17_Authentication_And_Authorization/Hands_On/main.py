@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Header
 import jwt
 from security import JWT_SECRET, create_access_token
 
@@ -25,5 +25,16 @@ def login(user: str, password: str):
     raise HTTPException(
         status_code=401
     )
+
+
+@app.get("/profile")
+def get_profile(user: str, authorization: str | None = Header(default=None)):
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(
+            status_code=401,
+            detail="Unauthorized"
+        )
+    token = authorization.removeprefix("Bearer ")
+    return {"token": token}
 
 
