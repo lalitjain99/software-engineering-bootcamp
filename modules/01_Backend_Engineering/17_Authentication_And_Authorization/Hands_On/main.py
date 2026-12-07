@@ -28,13 +28,14 @@ def login(user: str, password: str):
 
 
 @app.get("/profile")
-def get_profile(user: str, authorization: str | None = Header(default=None)):
+def get_profile(authorization: str | None = Header(default=None)):
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(
             status_code=401,
             detail="Unauthorized"
         )
     token = authorization.removeprefix("Bearer ")
-    return {"token": token}
+    if token is not None:
+        return {"token": token}
 
 
