@@ -17,9 +17,9 @@ def create_access_token(user_id: str, user_role: str):
     "exp": datetime.now(timezone.utc) + timedelta(minutes=15),
     }
     token = jwt.encode(
-    payload,
-    JWT_SECRET,
-    algorithm="HS256",
+        payload,
+        JWT_SECRET,
+        algorithm="HS256",
     )
     return token
     
