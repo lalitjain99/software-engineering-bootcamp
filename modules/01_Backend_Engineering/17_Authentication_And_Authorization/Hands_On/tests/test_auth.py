@@ -16,7 +16,8 @@ def test_auth_login_valid_credentials(client):
     assert "access_token" in data
     assert data["token_type"] == "bearer"
 
+
 def test_auth_login_invalid_credentials(client):
-    response = client.post("/auth/login",params={"user":"lalit","password":"adddbc"})
+    response = client.post("/auth/login", params={"user":"lalit","password":"adddbc"})
     assert response.status_code == 401
-    assert response.json() == {'detail': 'Invalid username or password'}
+    assert response.json() == {"detail": "Invalid username or password"}
