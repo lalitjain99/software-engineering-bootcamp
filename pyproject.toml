@@ -11,7 +11,8 @@ dependencies = [
     "grpcio-tools",
     "uuid",
     "sqlalchemy>=2.0",
-    "PyJWT"
+    "PyJWT",
+    "python-dotenv"
 ]
 
 [dependency-groups]
