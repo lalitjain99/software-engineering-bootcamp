@@ -9,9 +9,14 @@ def client():
         yield test_client
 
 
-def test_auth_login(client):
+def test_auth_login_valid_credentials(client):
     response = client.post("/auth/login",params={"user":"lalit","password":"abc"})
     assert response.status_code == 200
     data = response.json()
     assert "access_token" in data
     assert data["token_type"] == "bearer"
+
+def test_auth_login_invalid_credentials(client):
+    response = client.post("/auth/login",params={"user":"lalit","password":"adddbc"})
+    assert response.status_code == 401
+    assert response.json() == {'detail': 'Invalid username or password'}
