@@ -10,7 +10,7 @@ def client():
 
 
 def test_auth_login(client):
-    response = client.get("/auth/login/lalit/abc")
+    response = client.post("/auth/login",params={"user":"lalit","password":"abc"})
     assert response.status_code == 200
     data = response.json()
     assert "access_token" in data
