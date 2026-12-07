@@ -9,7 +9,7 @@ data = {
     1:
     {"user": "lalit",
     "password": "abc",
-     "role": "customer" }
+     "role": "admin" }
 }
 
 bearer_scheme = HTTPBearer(auto_error=False)
@@ -51,6 +51,35 @@ def get_profile(credentials: HTTPAuthorizationCredentials | None = Depends(beare
             detail="Invalid or expired access token",
         )
     return validated_claims
+
+@app.get("/admin")
+def get_role(credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme)):
+    if not credentials or not credentials.scheme == "Bearer":
+        raise HTTPException(
+            status_code=401,
+            detail="Missing Bearer token"
+        )
+    token = credentials.credentials
+    token = token.strip()
+    if not token:
+        raise HTTPException(
+            status_code=401,
+            detail="Unauthorized"
+        )
+    
+    validated_claims = decode_access_token(token)
+    if validated_claims is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid or expired access token",
+        )
+
+    if validated_claims["role"] != "admin":
+        raise HTTPException(
+            status_code= 403,
+            detail="authentication succeeded, but permission is insufficient"
+        )
+    return {"valid user": "you have permission to access database"}
 
 
 
