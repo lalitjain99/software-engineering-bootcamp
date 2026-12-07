@@ -1,6 +1,5 @@
 from fastapi import FastAPI, HTTPException, Header
-import jwt
-from security import JWT_SECRET, create_access_token, decode_access_token
+from security import create_access_token, decode_access_token
 
 
 app = FastAPI(title="JWT demonstration")
