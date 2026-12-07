@@ -12,9 +12,9 @@ if not JWT_SECRET:
 
 def create_access_token(user_id: str, user_role: str):
     payload = {
-    "sub": user_id,
-    "role": user_role,
-    "exp": datetime.now(timezone.utc) + timedelta(minutes=15),
+        "sub": user_id,
+        "role": user_role,
+        "exp": datetime.now(timezone.utc) + timedelta(minutes=15),
     }
     token = jwt.encode(
         payload,
