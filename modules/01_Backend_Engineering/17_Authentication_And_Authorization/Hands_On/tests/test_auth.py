@@ -10,7 +10,7 @@ def client():
 
 
 def test_auth_login_valid_credentials(client):
-    response = client.post("/auth/login",params= {"user":"lalit", "password":"abc"})
+    response = client.post("/auth/login",params = {"user":"lalit", "password":"abc"})
     assert response.status_code == 200
     data = response.json()
     assert "access_token" in data
@@ -18,38 +18,40 @@ def test_auth_login_valid_credentials(client):
 
 
 def test_auth_login_invalid_credentials(client):
-    response = client.post("/auth/login", params= {"user":"lalit", "password":"adddbc"})
+    response = client.post("/auth/login", params = {"user":"lalit", "password":"adddbc"})
     assert response.status_code == 401
     assert response.json() == {"detail": "Invalid username or password"}
 
 
 def test_auth_profile(client):
-    response = client.post("/auth/login", params= {"user":"lalit", "password":"abc"})
+    response = client.post("/auth/login", params = {"user":"lalit", "password":"abc"})
     assert response.status_code == 200
     data = response.json()
     access_token = data["access_token"]
-    profile_response = client.get("/profile",headers= {"authorization": f"Bearer {access_token}"})
-    profile_response = profile_response.json()
-    assert profile_response["sub"] == "lalit"
-    assert profile_response["role"] == "admin"
+    profile_response = client.get("/profile",headers = {"authorization": f"Bearer {access_token}"})
+    assert profile_response.status_code == 200
+    profile_data = profile_response.json()
+    assert profile_data["sub"] == "lalit"
+    assert profile_data["role"] == "admin"
 
 
-def test_auth_admin_postive_authorization(client):
-    response = client.post("/auth/login", params={"user":"lalit", "password":"abc"})
+def test_auth_admin_positive_authorization(client):
+    response = client.post("/auth/login", params = {"user":"lalit", "password":"abc"})
     data = response.json()
     access_token = data["access_token"]
-    admin_response = client.get("/admin",headers= {"authorization": f"Bearer {access_token}"})
+    admin_response = client.get("/admin",headers = {"authorization": f"Bearer {access_token}"})
     assert admin_response.status_code == 200
 
-    data = admin_response.json()
-    assert  data == {"user": "you are an admin user"}
+    admin_data = admin_response.json()
+    assert  admin_data == {"user": "you are an admin user"}
+
 
 def test_auth_admin_negative_authorization(client):
-    response = client.post("/auth/login", params={"user":"Sheffy", "password":"abcd"})
+    response = client.post("/auth/login", params = {"user":"Sheffy", "password":"abcd"})
     data = response.json()
     access_token = data["access_token"]
-    admin_response = client.get("/admin",headers= {"authorization": f"Bearer {access_token}"})
+    admin_response = client.get("/admin",headers = {"authorization": f"Bearer {access_token}"})
     assert admin_response.status_code == 403
 
-    data = admin_response.json()
-    assert  data["detail"] == "authentication succeeded, but permission is insufficient"
+    admin_data = admin_response.json()
+    assert admin_data["detail"] == "authentication succeeded, but permission is insufficient"
