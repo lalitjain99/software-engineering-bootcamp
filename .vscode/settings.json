@@ -1,7 +1,8 @@
 {
     "python.testing.pytestArgs": [
-        "."
+        "tests"
     ],
     "python.testing.unittestEnabled": false,
-    "python.testing.pytestEnabled": true
+    "python.testing.pytestEnabled": true,
+    "python.testing.cwd": "${workspaceFolder}/modules/01_Backend_Engineering/17_Authentication_And_Authorization/Hands_On"
 }
