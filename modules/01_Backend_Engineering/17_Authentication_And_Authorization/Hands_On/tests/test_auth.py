@@ -30,3 +30,12 @@ def test_auth_profile(client):
     claims = claims.json()
     assert claims["sub"] == "lalit"
     assert claims["role"] ==  "admin"
+
+def test_auth_admin_authorization(client):
+    response = client.post("/auth/login", params={"user":"lalit", "password":"abc"})
+    data = response.json()
+    access_token = data["access_token"]
+    response = client.get("/admin",headers={"authorization": f"Bearer {access_token}"})
+    data = response.json()
+    assert response.status_code == 200
+    assert  data == {"user": "you are an admin user"}
