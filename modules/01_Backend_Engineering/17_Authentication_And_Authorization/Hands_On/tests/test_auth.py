@@ -100,3 +100,14 @@ def test_auth_profile_without_authorization_header(client):
     assert profile_response.status_code == 401
     profile_data = profile_response.json()
     assert profile_data["detail"] == "Missing Bearer token"
+
+
+def test_auth_profile_malformed_authorization_header(client):
+    profile_response = client.get(
+        "/profile",
+        headers={"Authorization": f"Bearer aabsbdbsdadk"},
+    )
+
+    assert profile_response.status_code == 401
+    profile_data = profile_response.json()
+    assert profile_data["detail"] == "Invalid or expired access token"
