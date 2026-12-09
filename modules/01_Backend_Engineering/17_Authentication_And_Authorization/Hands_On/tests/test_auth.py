@@ -102,10 +102,10 @@ def test_auth_profile_without_authorization_header(client):
     assert profile_data["detail"] == "Missing Bearer token"
 
 
-def test_auth_profile_malformed_authorization_header(client):
+def test_auth_profile_malformed_token(client):
     profile_response = client.get(
         "/profile",
-        headers={"Authorization": f"Bearer aabsbdbsdadk"},
+        headers={"Authorization": "Bearer aabsbdbsdadk"},
     )
 
     assert profile_response.status_code == 401
