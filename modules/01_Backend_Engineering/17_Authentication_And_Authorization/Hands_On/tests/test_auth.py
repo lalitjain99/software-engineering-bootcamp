@@ -90,3 +90,13 @@ def test_auth_admin_negative_authorization(client):
     assert admin_response.json()["detail"] == (
         "authentication succeeded, but permission is insufficient"
     )
+
+
+def test_auth_profile_without_authorization_header(client):
+    profile_response = client.get(
+        "/profile",
+    )
+
+    assert profile_response.status_code == 401
+    profile_data = profile_response.json()
+    assert profile_data["detail"] == "Missing Bearer token"
