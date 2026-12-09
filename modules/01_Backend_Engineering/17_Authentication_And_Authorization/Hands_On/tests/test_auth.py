@@ -1,7 +1,11 @@
+from datetime import datetime, timedelta, timezone
+
+import jwt
 import pytest
 from fastapi.testclient import TestClient
 
 from main import app
+from security import JWT_SECRET
 
 
 @pytest.fixture
@@ -111,3 +115,23 @@ def test_auth_profile_malformed_token(client):
     assert profile_response.status_code == 401
     profile_data = profile_response.json()
     assert profile_data["detail"] == "Invalid or expired access token"
+
+
+def test_auth_profile_expired_token(client):
+    expired_token = jwt.encode(
+        {
+            "sub": "lalit",
+            "role": "admin",
+            "exp": datetime.now(timezone.utc) - timedelta(seconds=1),
+        },
+        JWT_SECRET,
+        algorithm="HS256",
+    )
+
+    profile_response = client.get(
+        "/profile",
+        headers={"Authorization": f"Bearer {expired_token}"},
+    )
+
+    assert profile_response.status_code == 401
+    assert profile_response.json()["detail"] == "Invalid or expired access token"
