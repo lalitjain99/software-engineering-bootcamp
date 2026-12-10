@@ -129,7 +129,8 @@ Topics 01–16 and Revision Checkpoint 01 are complete. Topic 17 is in progress.
 |---|:---:|
 | Focused notes | 🟢 Authentication fundamentals, session cookies, token authentication, certificates/mTLS, OAuth/OIDC, and JWT notes created |
 | `Interview.md` | 🟢 Consolidated guide created from reviewed JWT Q&A |
-| `Hands_On/` | 🟢 JWT login, claims, validation, role authorization, tests, and observations complete |
+| `Hands_On/JWT/` | 🟢 JWT login, claims, validation, role authorization, tests, and observations complete |
+| `Hands_On/OAuth/` | 🟡 Exercise structure created; implementation not started |
 | Topic status | 🟡 In progress — OAuth/OIDC and certificate hands-on work remain |
 
 ## Continuous Threads
