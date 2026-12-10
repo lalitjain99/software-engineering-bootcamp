@@ -131,7 +131,9 @@ The application grows step by step. Each topic starts from the previous design a
 17. 🟡 **[Authentication and authorization](modules/01_Backend_Engineering/17_Authentication_And_Authorization/Notes.md)**
     - Authentication fundamentals, session cookies, access tokens, JWTs, and certificate authentication/mTLS
     - Focused notes are available for authentication fundamentals, session-cookie authentication, token authentication, JWT authentication, and certificate authentication/mTLS
-    - Hands-on implementation, interview guide, and final observations are pending
+    - [Interview guide](modules/01_Backend_Engineering/17_Authentication_And_Authorization/Interview.md) complete
+    - JWT hands-on implementation, tests, and reviewed observations complete
+    - OAuth 2.0/OpenID Connect and certificate-authentication hands-on work remain
 
 After the foundations above, focused topics will deepen:
 
