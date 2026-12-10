@@ -2,6 +2,19 @@
 
 All meaningful changes to the Software Engineering Bootcamp roadmap are recorded here.
 
+## 2026-12-10
+
+### Completed
+
+- Topic 17 JWT hands-on implementation covering login, JWT claims, environment-managed signing secret, HS256 signing, expiry validation, Bearer authentication, reusable FastAPI dependencies, and role-based authorization.
+- Topic 17 authentication tests covering valid and invalid login, protected profile access, admin/customer authorization, missing and malformed tokens, and expired tokens.
+- Topic 17 hands-on observations reviewed and corrected.
+- Added the consolidated [Topic 17 interview guide](modules/01_Backend_Engineering/17_Authentication_And_Authorization/Interview.md).
+
+### Next
+
+- Continue Topic 17 with OAuth 2.0/OpenID Connect and certificate-authentication hands-on exercises.
+
 
 ## 2026-12-01
 
