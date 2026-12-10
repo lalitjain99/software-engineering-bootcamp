@@ -10,7 +10,7 @@ What happens when a user submits valid credentials to `POST /auth/login`?
 
 **Answer:**
 
-Application calls create_access_token , which generates a access token
+The application verifies the credentials, calls `create_access_token()`, and returns the generated JWT in `access_token` together with `token_type: "bearer"`.
 ---
 
 ### Question 2
@@ -18,7 +18,7 @@ Application calls create_access_token , which generates a access token
 What happens when the username or password is incorrect?
 
 **Answer:**
-Application raise a HTTP exception with error code 401 and details as "Invalid username or password"
+The application raises an HTTP exception with status code `401` and detail `Invalid username or password`.
 ---
 
 ### Question 3
@@ -26,10 +26,7 @@ Application raise a HTTP exception with error code 401 and details as "Invalid u
 What information is stored in the JWT claims in this exercise?
 
 **Answer:**
-It mainly containes 3 information
-1. Sub : who is trying to access
-2. role: what is the user role
-3. exp: expiration time
+It contains three claims: `sub` identifies the user, `role` carries the user's role for authorization, and `exp` specifies when the token expires.
 ---
 
 ### Question 4
@@ -37,8 +34,7 @@ It mainly containes 3 information
 What is the purpose of the `access_token` and `token_type` fields in the login response?
 
 **Answer:**
-access_token is used to validate a user for any subsequet calls like /profile and /admin
-token_type tells the scheme of the token
+`access_token` is the JWT that the client sends in the `Authorization: Bearer <token>` header on protected requests. `token_type` tells the client which authentication scheme to use.
 ---
 
 ## 2. JWT Security and Validation
@@ -48,7 +44,7 @@ token_type tells the scheme of the token
 Why should `JWT_SECRET` be stored in an environment variable instead of directly in the source code?
 
 **Answer:**
-JWT_SECRET is a secret code, it should not be logged or stored inside repository. Instead it will be stored as environment variable for security purposes
+`JWT_SECRET` is sensitive signing material. Keeping it outside the source repository reduces the risk of accidental exposure and allows different secrets per environment. In production it should come from a secret manager or protected environment configuration.
 ---
 
 ### Question 6
@@ -56,12 +52,7 @@ JWT_SECRET is a secret code, it should not be logged or stored inside repository
 What does `jwt.decode()` validate when processing an access token?
 
 **Answer:**
-access token mainly store 3 information.
-1. user
-2. user role
-3. token expiration time
-
-so while decoding it whether each of these values are correct.
+`jwt.decode()` verifies the JWT signature using the configured secret and algorithm, and validates registered claims such as `exp`. It returns the payload only when the token is authentic and not expired. The application may then use `sub` and `role`; decoding alone does not decide whether a role is authorized.
 ---
 
 ### Question 7
@@ -69,7 +60,7 @@ so while decoding it whether each of these values are correct.
 What happens if someone modifies the JWT payload without knowing the signing secret?
 
 **Answer:**
-JWT fails to encode the token
+The payload can still be decoded because JWT payloads are not encrypted, but the modified payload no longer matches the original signature. During `jwt.decode()`, signature verification fails and the token is rejected.
 ---
 
 ### Question 8
@@ -77,7 +68,7 @@ JWT fails to encode the token
 What happens when the JWT's `exp` claim is in the past?
 
 **Answer:**
-application will raise HTTPException with code 403 and details as invalid or expired token
+`jwt.decode()` treats the token as expired. In this implementation, `get_current_claims()` converts that failure into `401 Unauthorized` with the detail `Invalid or expired access token`.
 ---
 
 ### Question 9
@@ -109,7 +100,7 @@ Different secret: the recomputed signature differs, so validation fails with an 
 How does `HTTPBearer` obtain the token from the request?
 
 **Answer:**
-It reads the header, verifies the Bearer scheme, and removes the prefix, returning the token as an HTTPAuthorizationCredentials object. If the header is missing or malformed, it raises an authentication error before the endpoint executes.
+It reads the `Authorization` header, checks for the Bearer scheme, and returns an `HTTPAuthorizationCredentials` object containing the scheme and token. Here `auto_error=False` is used, so missing credentials are passed to `get_current_claims()`, which raises the 401 response.
 
 
 ---
@@ -119,8 +110,7 @@ It reads the header, verifies the Bearer scheme, and removes the prefix, returni
 What responsibilities does `get_current_claims()` perform?
 
 **Answer:**
-It reads the hearder, verifies the Bearer scheme if not valid then raise the HTTPException
-Extract the token checks if token is not None. Then decode the token and return validated claims
+It receives the credentials from `HTTPBearer`, verifies that credentials exist and use the Bearer scheme, extracts the token, decodes and validates it, and returns the claims. If any check fails, it raises `401 Unauthorized`.
 
 ---
 
