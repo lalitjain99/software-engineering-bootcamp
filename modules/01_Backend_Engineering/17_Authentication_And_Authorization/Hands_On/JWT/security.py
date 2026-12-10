@@ -10,7 +10,7 @@ load_dotenv(Path(__file__).with_name(".env"))
 JWT_SECRET = os.getenv("JWT_SECRET")
 if not JWT_SECRET:
     raise RuntimeError(
-        "JWT_SECRET is missing. Set it in the Hands_On/.env file or environment."
+        "JWT_SECRET is missing. Set it in the JWT/.env file or environment."
     )
 
 
