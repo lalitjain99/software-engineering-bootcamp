@@ -127,10 +127,10 @@ Topics 01–16 and Revision Checkpoint 01 are complete. Topic 17 is in progress.
 
 | Deliverable | Status |
 |---|:---:|
-| Focused notes | 🟢 Authentication fundamentals, session cookies, token authentication, certificates/mTLS, and JWT notes created |
-| `Interview.md` | ⚪ To be created after topic QA |
-| `Hands_On/` | ⚪ To be created after the lecture and QA |
-| Topic status | 🟡 In progress |
+| Focused notes | 🟢 Authentication fundamentals, session cookies, token authentication, certificates/mTLS, OAuth/OIDC, and JWT notes created |
+| `Interview.md` | 🟢 Consolidated guide created from reviewed JWT Q&A |
+| `Hands_On/` | 🟢 JWT login, claims, validation, role authorization, tests, and observations complete |
+| Topic status | 🟡 In progress — OAuth/OIDC and certificate hands-on work remain |
 
 ## Continuous Threads
 
@@ -163,14 +163,14 @@ See [Revision and Continuous Practice Plan](REVISION_AND_CONTINUOUS_PRACTICE.md)
 | 14 | [Topic 14 — Application reliability and observability](modules/01_Backend_Engineering/14_Application_Reliability_And_Observability/Notes.md) | A | Add observability and reliability controls to the capstone | 🟢 | 🟢 | — |
 | 15 | [Topic 15 — FastAPI architecture and dependency management](modules/01_Backend_Engineering/15_FastAPI_Architecture_And_Dependency_Management/Notes.md) | A | Add explicit composition and managed resource lifetimes | 🟢 | 🟢 | — |
 | 16 | [Topic 16 — API versioning and compatibility](modules/01_Backend_Engineering/16_API_Versioning_And_Compatibility/Notes.md) | A | Evolve the Product API safely through expand, backfill, and contract | 🟢 | 🟢 | — |
-| 17 | [Topic 17 — Authentication and authorization](modules/01_Backend_Engineering/17_Authentication_And_Authorization/Notes.md) | A | Add identity and authorization boundaries to the capstone | 🟡 Notes in progress; hands-on and interview pending | ⬜ | — |
+| 17 | [Topic 17 — Authentication and authorization](modules/01_Backend_Engineering/17_Authentication_And_Authorization/Notes.md) | A | Add identity and authorization boundaries to the capstone | 🟡 JWT hands-on and interview complete; OAuth/OIDC and certificate work remain | ⬜ | — |
 
 ## Current Next Actions
 
-1. Continue Topic 17 with JWT questions, hands-on implementation, and interview preparation.
+1. Continue Topic 17 with OAuth/OIDC and certificate-authentication hands-on exercises.
 2. Revisit recorded weak areas at their planned roadmap points.
 3. Continue evolving the Topic 08 Product API as the capstone baseline.
 4. Record one private, anonymized leadership-journal entry.
 5. Complete the weekly closed-book recall and light coding exercise.
 
-Last updated: 2026-12-01
+Last updated: 2026-12-10
