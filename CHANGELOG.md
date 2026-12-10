@@ -10,6 +10,8 @@ All meaningful changes to the Software Engineering Bootcamp roadmap are recorded
 - Topic 17 authentication tests covering valid and invalid login, protected profile access, admin/customer authorization, missing and malformed tokens, and expired tokens.
 - Topic 17 hands-on observations reviewed and corrected.
 - Added the consolidated [Topic 17 interview guide](modules/01_Backend_Engineering/17_Authentication_And_Authorization/Interview.md).
+- Reorganized the hands-on work into `Hands_On/JWT/` and `Hands_On/OAuth/`.
+- Added the OAuth/OIDC hands-on exercise outline.
 
 ### Next
 
