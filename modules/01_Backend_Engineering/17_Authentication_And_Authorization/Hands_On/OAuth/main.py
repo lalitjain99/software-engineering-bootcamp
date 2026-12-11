@@ -1,13 +1,10 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from dotenv import load_dotenv
 from pathlib import Path
 import os
 import secrets
 from datetime import datetime, timedelta, timezone
 
-load_dotenv(Path(__file__).with_name(".env"))
-
-JWT_SECRET = os.getenv("JWT_SECRET")
 
 app = FastAPI(title="OAuth demo")
 
@@ -32,7 +29,7 @@ def get_health():
     return {"health": "ok"}
 
 
-@app.get("oauth/authorize")
+@app.get("/oauth/authorize")
 def authorize_client(client_id: str, 
                      redirect_uri: str,
                      scope: str,
@@ -40,7 +37,7 @@ def authorize_client(client_id: str,
                      consent: bool):
     if client_id == demo_client["client_id"] and \
     redirect_uri == demo_client["redirect_uri"] and \
-    scope in demo_client["allowed_scope"] and \
+    scope in demo_client["allowed_scopes"] and \
     user_id == demo_user["user_id"] and \
     consent:
         code = secrets.token_urlsafe(32)
@@ -49,7 +46,11 @@ def authorize_client(client_id: str,
             "user_id": user_id,
             "redirect_uri": redirect_uri,
             "scope": scope,
-            "expires_at": datetime.now(timezone.utc) + timedelta(minutes=30),
+            "expires_at": datetime.now(timezone.utc) + timedelta(minutes=5),
             "used": False,
         }
         return {"code": code}
+    raise HTTPException(
+        status_code=404,
+        detail="Bad Request"
+    )
