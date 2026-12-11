@@ -1,7 +1,4 @@
 from fastapi import FastAPI, HTTPException
-from dotenv import load_dotenv
-from pathlib import Path
-import os
 import secrets
 from datetime import datetime, timedelta, timezone
 
@@ -51,6 +48,6 @@ def authorize_client(client_id: str,
         }
         return {"code": code}
     raise HTTPException(
-        status_code=404,
+        status_code=400,
         detail="Bad Request"
     )
