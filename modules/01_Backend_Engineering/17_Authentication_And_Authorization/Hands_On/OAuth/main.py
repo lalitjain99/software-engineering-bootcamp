@@ -51,3 +51,7 @@ def authorize_client(client_id: str,
         status_code=400,
         detail="Bad Request"
     )
+
+
+@app.POST("/oauth/token")
+def 
