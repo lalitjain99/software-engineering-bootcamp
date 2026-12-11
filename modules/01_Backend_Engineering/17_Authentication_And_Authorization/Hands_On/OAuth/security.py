@@ -13,17 +13,18 @@ if not JWT_SECRET:
         "JWT_SECRET is missing. Set it in the JWT/.env file or environment."
     )
 
-def create_oidc_id_token(user_id: int, 
+def create_oidc_id_token(user_id: str, 
                       user_name: str,
                       client_id: str,
                       ):
+    now = datetime.now(timezone.utc)
     payload = {
         "sub": user_id,
         "username": user_name,
-        "iss": "http://127.0.0.1:8000/",
+        "iss": "http://localhost:8000",
         "aud": client_id,
-        "iat": datetime.now(timezone.utc),
-        "exp": datetime.now(timezone.utc) + timedelta(minutes=5)
+        "iat": now,
+        "exp": now + timedelta(minutes=5)
     }
     return jwt.encode(
         payload,
