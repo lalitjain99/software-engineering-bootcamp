@@ -1,6 +1,7 @@
 from fastapi import FastAPI, HTTPException
 import secrets
 from datetime import datetime, timedelta, timezone
+from security import create_oidc_id_token
 
 
 app = FastAPI(title="OAuth demo")
@@ -27,7 +28,7 @@ def get_health():
 
 
 @app.get("/oauth/authorize")
-def authorize_client(client_id: str, 
+def generate_authorize_code(client_id: str, 
                      redirect_uri: str,
                      scope: str,
                      user_id: str,
@@ -54,4 +55,16 @@ def authorize_client(client_id: str,
 
 
 @app.POST("/oauth/token")
-def 
+def get_oauth_token(authorization_code: str, client_ID: str, redirect_uri: str):
+    for code in authorization_codes.keys():
+        if code == authorization_code and redirect_uri == authorization_codes[code]["redirect_uri"]:
+            authorization_codes[code]["used"] = True
+            token = create_oidc_id_token(user_id=authorization_codes[code]["user_id"],
+                                 user_name=demo_user["username"],
+                                 client_id=client_ID)
+            return {"token": token}
+    raise HTTPException(
+        status_code=400,
+        detail="Invalid information"
+    )
+            
