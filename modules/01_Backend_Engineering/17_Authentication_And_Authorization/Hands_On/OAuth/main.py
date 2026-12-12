@@ -54,17 +54,30 @@ def generate_authorize_code(client_id: str,
     )
 
 
-@app.POST("/oauth/token")
-def get_oauth_token(authorization_code: str, client_ID: str, redirect_uri: str):
-    for code in authorization_codes.keys():
-        if code == authorization_code and redirect_uri == authorization_codes[code]["redirect_uri"]:
-            authorization_codes[code]["used"] = True
-            token = create_oidc_id_token(user_id=authorization_codes[code]["user_id"],
-                                 user_name=demo_user["username"],
-                                 client_id=client_ID)
-            return {"token": token}
-    raise HTTPException(
-        status_code=400,
-        detail="Invalid information"
-    )
+@app.post("/oauth/token")
+def get_oauth_token(authorization_code: str, client_id: str, redirect_uri: str):
+    record = authorization_codes.get(authorization_code)
+
+    if record is None:
+        raise HTTPException(status_code=400, detail="Invalid code")
+
+    if record["used"]:
+        raise HTTPException(status_code=400, detail="Code already used")
+
+    if record["expires_at"] < datetime.now(timezone.utc):
+        raise HTTPException(status_code=400, detail="Code expired")
+    
+    token = create_oidc_id_token(user_id=record["user_id"],
+                                user_name=demo_user["username"],
+                                client_id=client_id)
+    access_token = secrets.token_urlsafe(32)
+
+    return {
+        "access_token": access_token,
+        "token_type": "bearer",
+        "id_token": token,
+        "expires_in": datetime.now(timezone.utc) + timedelta(minutes=5)
+        
+    }
+
             
