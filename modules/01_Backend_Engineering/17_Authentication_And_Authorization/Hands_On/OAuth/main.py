@@ -21,6 +21,8 @@ demo_user = {
 
 authorization_codes = {}
 
+access_token_store = {}
+
 
 @app.get("/health")
 def get_health():
@@ -61,22 +63,35 @@ def get_oauth_token(authorization_code: str, client_id: str, redirect_uri: str):
     if record is None:
         raise HTTPException(status_code=400, detail="Invalid code")
 
+    if record["client_id"] != client_id:
+        raise HTTPException(status_code=404,detail="Invalid Client")
+
+    if record["redirected_url"] != redirect_uri:
+        raise HTTPException(status_code=404, detail="Invalid redirect uri")
+
     if record["used"]:
         raise HTTPException(status_code=400, detail="Code already used")
 
     if record["expires_at"] < datetime.now(timezone.utc):
         raise HTTPException(status_code=400, detail="Code expired")
-    
+
+    record["used"] = True
     token = create_oidc_id_token(user_id=record["user_id"],
                                 user_name=demo_user["username"],
-                                client_id=client_id)
+                                client_id=record["client_id"])
     access_token = secrets.token_urlsafe(32)
+
+    access_token_store[access_token] = {
+        "user_id" : record["user_id"],
+        "requested_scope": record["scope"],
+        "exp_in": record["expire_at"]
+    }
 
     return {
         "access_token": access_token,
         "token_type": "bearer",
         "id_token": token,
-        "expires_in": datetime.now(timezone.utc) + timedelta(minutes=5)
+        "expires_in": 300
         
     }
 
