@@ -64,10 +64,10 @@ def get_oauth_token(authorization_code: str, client_id: str, redirect_uri: str):
         raise HTTPException(status_code=400, detail="Invalid code")
 
     if record["client_id"] != client_id:
-        raise HTTPException(status_code=404,detail="Invalid Client")
+        raise HTTPException(status_code=400,detail="Invalid Client")
 
     if record["redirect_uri"] != redirect_uri:
-        raise HTTPException(status_code=404, detail="Invalid redirect uri")
+        raise HTTPException(status_code=400, detail="Invalid redirect uri")
 
     if record["used"]:
         raise HTTPException(status_code=400, detail="Code already used")
