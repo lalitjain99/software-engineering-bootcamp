@@ -84,7 +84,7 @@ def get_oauth_token(authorization_code: str, client_id: str, redirect_uri: str):
     access_token_store[access_token] = {
         "user_id" : record["user_id"],
         "requested_scope": record["scope"],
-        "exp_in": record["expires_at"]
+        "expires_at": record["expires_at"]
     }
 
     return {
