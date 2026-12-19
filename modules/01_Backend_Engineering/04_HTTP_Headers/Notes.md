@@ -93,6 +93,8 @@ X-Correlation-ID: req-7f31
 
 Notice the blank line between the headers and body.
 
+These examples use the familiar HTTP/1.1 textual format for learning. HTTP/2 and HTTP/3 still carry the same conceptual headers, but they do not transmit the request and status lines in this same textual form.
+
 Also notice that these are not headers:
 
 - `POST /products HTTP/1.1` is the request line.
@@ -131,9 +133,9 @@ Content-Type: application/pdf
 
 A useful sentence is:
 
-> `Content-Type` describes what I am sending in this message.
+> `Content-Type` describes the representation of the message body I am sending.
 
-If a request has no body, it often does not need a `Content-Type` header.
+If there is no body, the header is usually unnecessary.
 
 ---
 
@@ -184,6 +186,8 @@ Here:
 - `Bearer` identifies the authentication scheme.
 - The remaining value is the credential.
 
+Bearer authentication means that whoever possesses the token can present it. The token must therefore be protected carefully.
+
 The header does not mean that access is automatically granted. The server must validate the credential and decide what the caller is allowed to do.
 
 Do not put access tokens in paths or query strings. Do not log the `Authorization` value.
@@ -215,6 +219,8 @@ A common flow is:
 3. Downstream calls propagate it.
 4. The API returns it in the response.
 5. Support engineers use it to trace a failure.
+
+The application should validate the identifier's length and format, generate one when it is absent, and avoid trusting it as a user identity.
 
 The identifier helps observability; it is not proof of identity and must not be treated as an authorization credential.
 
@@ -281,6 +287,16 @@ FastAPI converts underscores in Python names to hyphens in header names:
 ```text
 x_correlation_id  ↔  X-Correlation-ID
 ```
+
+A header can also be required by omitting the default:
+
+```python
+@app.get("/products")
+def list_products(x_client_version: str = Header(...)):
+    return {"client_version": x_client_version}
+```
+
+If the required header is missing, FastAPI returns a validation error before the route handler runs.
 
 HTTP header names are case-insensitive, so these names refer to the same header:
 
