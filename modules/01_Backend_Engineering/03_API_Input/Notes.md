@@ -211,6 +211,23 @@ For the cases in this lesson:
 
 The function signature therefore helps define both the Python function and the HTTP contract.
 
+### Making the location explicit
+
+FastAPI usually infers the location from the parameter name and type. You can also declare it explicitly with `Path`, `Query`, and `Body`:
+
+```python
+from fastapi import Body, Path, Query
+
+@app.get("/products/{product_id}")
+def get_product(
+    product_id: int = Path(..., description="Product identifier"),
+    include_reviews: bool = Query(False),
+):
+    ...
+```
+
+Explicit declarations make the contract easier to read and allow constraints, descriptions, and validation rules to be added later.
+
 ---
 
 ## 🤔 Path or Query?
@@ -241,13 +258,15 @@ Ask:
 - Without `101`, the request no longer identifies that product → path.
 - Without `category=keyboard`, `/products` still identifies the product collection → query.
 
+In other words, `/products/101` addresses one identified product, while `/products?id=101` still addresses the product collection and applies a filter.
+
 This is a design heuristic, not an absolute rule.
 
 ---
 
 ## 🚫 Should GET Use a Body?
 
-A `GET` request can technically carry content, but its meaning is not generally defined and support is unreliable.
+HTTP does not define general semantics for a `GET` request body, so clients, proxies, and servers may handle it inconsistently.
 
 Prefer query parameters for ordinary retrieval:
 
@@ -301,14 +320,19 @@ For every input, ask:
 | Create an order | `POST /orders` plus a body |
 | Change an order address | `PATCH /orders/9001` plus a body |
 
-**Q1: Would this value be persisted as part of the resource in the database?** 
-    If yes → it's an attribute → body.
+Use this sequence:
 
-**Q2: Does this value identify which resource/collection we're operating on?**
-    If yes → it's identity → path.
-    
-**Q3: Does this value change how the request is processed, without itself being stored data?** 
-    If yes → it's a control/behavior flag → query param.
+1. **Does it identify the resource being addressed?**  
+   Use a path parameter. A product ID or store ID can be persisted in the database and still belong in the path because its primary meaning is resource identity.
+
+2. **Does it filter, sort, paginate, search, or enable an option?**  
+   Use a query parameter.
+
+3. **Does it describe the resource representation or fields being created or changed?**  
+   Use a request body.
+
+4. **Is it protocol or request metadata rather than business data?**  
+   It may belong in a header—the later headers topic.
 
 ---
 
