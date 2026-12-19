@@ -78,7 +78,7 @@ For example, this would be misleading:
 GET /products/101/delete
 ```
 
-A client, browser, or automated tool may repeat a `GET` request because it expects reading to be harmless. Using `GET` to delete data violates that expectation.
+Clients and intermediaries may repeat or cache `GET` requests because `GET` is defined as safe and read-oriented. Using `GET` to delete data violates that expectation.
 
 ### Mental model
 
@@ -123,7 +123,7 @@ For example:
 POST /orders/123/cancel
 ```
 
-Here, `cancel` is a business action rather than a simple replacement or deletion.
+Here, `cancel` is a business action rather than a simple replacement or deletion. It may trigger inventory release, refund logic, notifications, and audit events.
 
 ### Mental model
 
@@ -160,7 +160,7 @@ def replace_product(product_id: int, product: dict):
     ...
 ```
 
-A `PUT` request normally communicates complete replacement, not “change whichever fields happen to be present.”
+A `PUT` request normally communicates complete replacement, not “change whichever fields happen to be present.” Because the target URI is known, an API may also allow `PUT` to create the resource at that location when it does not already exist.
 
 ### Mental model
 
@@ -288,6 +288,8 @@ This gives us an important rule:
 
 > Idempotency concerns the intended effect, not whether every repeated response is identical.
 
+A request can therefore be idempotent even when the first and repeated responses use different status codes.
+
 ### PATCH depends on the operation
 
 Setting a price can be idempotent:
@@ -308,13 +310,13 @@ Repeating the second operation changes the result again.
 
 ## 📊 Method Properties
 
-| Method | Primary meaning | Safe? | Idempotent by standard meaning? |
-|---|---|:---:|:---:|
-| `GET` | Retrieve | Yes | Yes |
-| `POST` | Submit/process, commonly create | No | No |
-| `PUT` | Replace at a known location | No | Yes |
-| `PATCH` | Partially modify | No | Depends on the change |
-| `DELETE` | Remove | No | Yes |
+| Method | Primary meaning | Safe? | Idempotent by standard meaning? | Typical success response |
+|---|---|:---:|:---:|---|
+| `GET` | Retrieve | Yes | Yes | `200 OK` |
+| `POST` | Submit/process, commonly create | No | No | `201 Created` when a resource is created |
+| `PUT` | Replace at a known location | No | Yes | `200 OK` or `204 No Content` |
+| `PATCH` | Partially modify | No | Depends on the change | `200 OK` or `204 No Content` |
+| `DELETE` | Remove | No | Yes | `204 No Content` or `200 OK` |
 
 These properties describe the intended semantics. Application bugs or badly designed endpoints can still violate them.
 
