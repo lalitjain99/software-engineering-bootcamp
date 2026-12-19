@@ -298,29 +298,7 @@ A request body is less visible in the URL, but it is not automatically secure. H
 
 ## 🧠 Decision Checklist
 
-For every input, ask:
-
-1. **Does it identify the resource?**  
-   Use a path parameter.
-
-2. **Does it filter, sort, paginate, search, or enable an option?**  
-   Use a query parameter.
-
-3. **Does it describe structured data being created or changed?**  
-   Use a request body.
-
-4. **Is it metadata rather than business data?**  
-   It may belong in a header—the later headers topic.
-
-| Requirement | Design |
-|---|---|
-| Retrieve order 9001 | `GET /orders/9001` |
-| List pending orders | `GET /orders?status=pending` |
-| Return page 3 | `GET /orders?page=3` |
-| Create an order | `POST /orders` plus a body |
-| Change an order address | `PATCH /orders/9001` plus a body |
-
-Use this sequence:
+Use the input's primary meaning to choose its location:
 
 1. **Does it identify the resource being addressed?**  
    Use a path parameter. A product ID or store ID can be persisted in the database and still belong in the path because its primary meaning is resource identity.
@@ -333,6 +311,14 @@ Use this sequence:
 
 4. **Is it protocol or request metadata rather than business data?**  
    It may belong in a header—the later headers topic.
+
+| Requirement | Design |
+|---|---|
+| Retrieve order 9001 | `GET /orders/9001` |
+| List pending orders | `GET /orders?status=pending` |
+| Return page 3 | `GET /orders?page=3` |
+| Create an order | `POST /orders` plus a body |
+| Change an order address | `PATCH /orders/9001` plus a body |
 
 ---
 
