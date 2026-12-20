@@ -106,7 +106,11 @@ HTTP/1.1 201 Created
 Location: /products/101
 ```
 
-The optional `Location` header can identify the new resource.
+The optional `Location` header can identify the new resource. It is especially useful when the server generated the new identifier:
+
+```http
+Location: /products/101
+```
 
 ### `204 No Content` — success with no response body
 
@@ -135,7 +139,16 @@ Do not choose `201` merely because the request used `POST`. Choose it because a 
 
 ### `400 Bad Request`
 
-Use when the request is malformed or cannot be processed as a valid request at a basic level.
+Use when the request is malformed or cannot be understood at a basic request level.
+
+### `400` versus `422`
+
+A practical distinction is:
+
+- `400`: the request syntax or basic structure is malformed.
+- `422`: the request structure can be read, but its values fail validation or semantic input rules.
+
+FastAPI commonly returns `422` for JSON or parameter validation failures.
 
 ### `401 Unauthorized`
 
@@ -144,6 +157,14 @@ Despite its name, this normally means the caller is **not authenticated** with a
 - The credential is missing.
 - The token is invalid.
 - The token has expired.
+
+A `401` response should normally include:
+
+```http
+WWW-Authenticate: Bearer
+```
+
+This tells the client which authentication scheme is expected.
 
 ### `403 Forbidden`
 
@@ -217,6 +238,8 @@ Examples:
 
 A `503` can be temporary, but clients still should not retry aggressively without limits or backoff. Retry behaviour will be covered later.
 
+A dependency-specific failure may sometimes be represented as `502 Bad Gateway` or `504 Gateway Timeout`; those cases will be covered later.
+
 ---
 
 ## 🔍 Missing Resource or Empty Collection?
@@ -271,6 +294,8 @@ Each field has a purpose:
 | `details` | Optional structured context |
 | `correlation_id` | Links the response to server-side logs |
 
+Only include safe, non-sensitive information in `details`. Never expose passwords, tokens, SQL statements, stack traces, internal paths, or secret configuration values.
+
 The HTTP status and application error code solve different problems:
 
 ```text
@@ -324,6 +349,7 @@ from fastapi import FastAPI, status
 app = FastAPI()
 
 
+# ProductCreate is the Pydantic model defined in Topic 03.
 @app.post("/products", status_code=status.HTTP_201_CREATED)
 def create_product(product: ProductCreate):
     return {
@@ -356,7 +382,18 @@ def get_product(product_id: int):
     return product
 ```
 
-Raising the exception stops normal endpoint execution. FastAPI returns the chosen status and places the supplied value under its standard `detail` field.
+Raising the exception stops normal endpoint execution. FastAPI returns the chosen status and places the supplied value under its standard `detail` field:
+
+```json
+{
+  "detail": {
+    "code": "PRODUCT_NOT_FOUND",
+    "message": "Product does not exist"
+  }
+}
+```
+
+This is valid for a simple FastAPI example, but it differs from the production `error` schema introduced earlier. A production API that requires the same top-level error shape everywhere should add a custom exception handler.
 
 Request-model validation happens before the endpoint runs, so invalid input normally receives FastAPI's automatic `422` response.
 
