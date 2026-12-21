@@ -30,7 +30,7 @@ This is why sensitive APIs require HTTPS.
 
 ## 🔐 TLS — Protect the Conversation
 
-TLS creates a protected channel between communicating endpoints.
+TLS creates a protected channel between the endpoints of that particular connection. When a load balancer terminates TLS, those endpoints may be the client and load balancer rather than the client and the FastAPI application.
 
 During the TLS setup, the client and server establish cryptographic keys. The server normally presents a certificate, and the client verifies important facts such as:
 
@@ -207,7 +207,7 @@ Do not interpret “UDP” as meaning HTTP/3 is unreliable. QUIC builds the reli
 
 ## ⚙️ What FastAPI Usually Sees
 
-Your endpoint normally receives an already-parsed request:
+Your endpoint normally runs after Uvicorn has parsed the HTTP message and FastAPI has matched the route. The request body may still be read or decoded as part of framework processing:
 
 ```python
 @app.get("/products/{product_id}")
@@ -318,7 +318,7 @@ These clocks measure **different waits**:
 | Timeout | What it limits | Example |
 |---|---|---|
 | Connection timeout | Time spent establishing a connection to another component | Load balancer cannot connect to the backend |
-| Idle connection timeout | Time an unused connection stays open for another request | Uvicorn’s keep-alive timeout between requests defaults to 5 seconds |
+| Idle connection timeout | Time an unused connection stays open for another request | In Uvicorn’s default settings, the keep-alive timeout is commonly 5 seconds; verify the configured value for the deployed version |
 | Request/response deadline | How long a client or gateway is willing to wait for the operation or response | Client gives up while an endpoint is still working |
 | Upstream response/read timeout | How long a proxy waits to receive data from its backend | Backend stops sending data and proxy times out |
 
