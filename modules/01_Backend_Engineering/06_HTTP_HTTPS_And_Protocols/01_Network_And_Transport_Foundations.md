@@ -77,7 +77,7 @@ That is why we also need a port.
 
 ## 🚪 Port — Find the Service
 
-A port identifies a listening network service on a machine.
+A port identifies a transport endpoint. A server process binds a port so the operating system can deliver incoming traffic to it.
 
 ```text
 127.0.0.1:8000
@@ -185,7 +185,7 @@ The receiving TCP:
 1. Accepts `ABC` and expects the byte at position 4 next.
 2. Receives `GHI`, recognizes that earlier bytes are missing, and keeps it in a receive buffer.
 3. Uses acknowledgements to report which bytes have arrived and which position is expected next.
-4. Receives—or requests retransmission of—the missing `DEF`.
+4. The receiver acknowledges the next byte it expects. The sender detects that `DEF` is missing from the acknowledgement pattern or a timeout and retransmits it.
 5. Reconstructs `ABCDEFGHI`.
 6. Delivers the ordered byte stream to the HTTP layer.
 
@@ -424,6 +424,8 @@ The client could be a browser, Postman, a mobile app, or another backend service
 ---
 
 ### The components of an HTTP request
+
+The examples below use HTTP/1.1 notation because it is easy to read. HTTP/2 and HTTP/3 carry equivalent request information using different framing and transport details.
 
 Here is a complete simplified request:
 
