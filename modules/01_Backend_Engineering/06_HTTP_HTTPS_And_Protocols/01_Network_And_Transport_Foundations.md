@@ -297,11 +297,16 @@ Most application code does not call these operations directly.
 There are two different situations:
 
 1. **No connection has been initiated:** no TCP connection exists merely because two applications are running.
-2. **A request already used a connection:** the connection may remain open but idle so another request can reuse it.
+2. **A request already used a connection:** the connection may remain open but idle so another HTTP request can reuse it.
 
-An idle connection still consumes some resources at both endpoints. Clients, servers, load balancers, and proxies therefore use timeout and connection-limit policies. Eventually, either side may close it.
+An idle keep-alive connection is an already-established TCP connection that remains available for another HTTP request. It still consumes socket, memory, and connection-state resources at both endpoints, so clients, servers, load balancers, and proxies apply idle-timeout and connection-limit policies. Either side may eventually close it.
 
-This is different from **TCP keepalive**, which is an optional operating-system mechanism for detecting connections whose peer is no longer reachable. HTTP connection reuse and TCP keepalive solve different problems.
+Do not confuse HTTP connection reuse with **TCP keepalive**:
+
+- **HTTP keep-alive** keeps an established connection available for another HTTP request.
+- **TCP keepalive** is an optional operating-system mechanism that sends low-level probes to detect whether the peer is still reachable.
+
+They solve different problems.
 
 ### Can every request create its own TCP connection?
 
@@ -314,15 +319,19 @@ However, repeating that for every request adds work:
 - Both endpoints allocate socket, buffer, and connection state.
 - The extra round trips increase latency.
 
-For repeated requests, clients usually keep a **connection pool** and reuse suitable idle connections.
+For repeated requests, clients usually maintain a **connection pool**: a collection of reusable connections that can serve multiple requests.
 
 ```text
 Request 1 ─┐
-Request 2 ─┼── HTTP client connection pool ── existing TCP connection
+Request 2 ─┼── HTTP client connection pool ── reusable connections
 Request 3 ─┘
 ```
 
-With HTTP/1.1, a client may keep several reusable connections for parallel work. With HTTP/2, multiple HTTP streams can share one TCP connection.
+Connection pooling provides:
+
+- Lower latency by avoiding repeated TCP/TLS handshakes.
+- Less socket, buffer, and connection-state churn.
+- A controlled limit on how many connections are active at once.
 
 Connection reuse is an optimization, not a guarantee. A new connection may still be required when:
 
@@ -330,8 +339,8 @@ Connection reuse is an optimization, not a guarantee. A new connection may still
 - The previous connection was closed.
 - An idle timeout expired.
 - The destination or connection settings differ.
-- The pool's available connections are busy.
 
+If all pooled connections are busy, a new request may wait for one to become available or fail according to the client's pool timeout policy.
 ### Why did we not write TCP connection code?
 
 The networking work is divided across layers:
