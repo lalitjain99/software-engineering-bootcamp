@@ -2,7 +2,7 @@
 
 > A FastAPI process can temporarily hold data in Python memory, but a production application needs data that survives restarts, is shared by application instances, and remains correct when multiple requests arrive together.
 
-## 1. The limitation of in-memory storage
+## 💾 1. The limitation of in-memory storage
 
 The Topic 08 repository uses a Python dictionary:
 
@@ -30,7 +30,7 @@ Request B → Application instance 2 → different products[101]
 
 The two instances do not automatically share the dictionary.
 
-## 2. What persistence means
+## 🧱 2. What persistence means
 
 Persistence means that data remains available after the application process stops and starts again.
 
@@ -48,7 +48,7 @@ Database table
 
 The application should not assume that a Python object in memory is the permanent source of truth.
 
-## 3. A relational database from first principles
+## 🗃️ 3. A relational database from first principles
 
 A relational database stores related data in tables.
 
@@ -84,7 +84,7 @@ CREATE TABLE products (
 
 The exact SQL will vary by database engine. The important idea is that data rules should not exist only in application code.
 
-## 4. The repository's role
+## 🧭 4. The repository's role
 
 The service should not know whether data comes from:
 
@@ -105,7 +105,7 @@ The service asks for a result. It should not need to know whether the repository
 
 This allows the same service logic to be tested with an in-memory fake while production uses PostgreSQL.
 
-## 5. Request flow with a database
+## 🔁 5. Request flow with a database
 
 For:
 
@@ -130,7 +130,7 @@ the flow becomes:
 
 The database is the durable source of truth; the response is only a representation returned to the client.
 
-## 6. Why application checks are not enough
+## 🛡️ 6. Why application checks are not enough
 
 Suppose the service checks whether an SKU exists before inserting it:
 
@@ -143,7 +143,7 @@ Two simultaneous requests can both pass step 1 before either reaches step 2.
 
 Therefore, duplicate prevention needs a database-level unique constraint as the final authority. The application check can provide a friendly early response, but it cannot replace the database constraint.
 
-## 7. Transactions in simple language
+## 🔄 7. Transactions in simple language
 
 A transaction groups related database changes into one unit.
 
@@ -166,7 +166,7 @@ All operations succeed? ── Yes → Commit
 
 A transaction protects database changes. It does not automatically protect calls to unrelated external services.
 
-## 8. API schema versus database schema
+## 🔗 8. API schema versus database schema
 
 These schemas serve different purposes.
 
@@ -207,7 +207,7 @@ This first lesson intentionally does not go deep into:
 
 Those concepts will be introduced only when the capstone needs them.
 
-## Mental model
+## 🧠 Mental model
 
 Keep this distinction clear:
 
@@ -219,6 +219,6 @@ Service        → business decisions
 Router         → HTTP translation
 ```
 
-## Interview summary
+## 🎤 Interview summary
 
 > In-memory storage is useful for a prototype but does not survive process restarts, does not naturally work across multiple application instances, and cannot reliably enforce durable constraints. A repository abstracts database access from the service, while the database provides persistence, constraints, and transactions. The service owns business decisions, and the router translates application outcomes into HTTP responses.
