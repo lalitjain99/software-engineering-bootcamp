@@ -2,7 +2,7 @@
 
 Part 1 defined the boundaries. This part applies them to a complete product-creation flow, then examines validation, error translation, file organization, and testing.
 
-### Request and response schemas
+### 📦 Request and response schemas
 
 ~~~python
 from pydantic import BaseModel, Field
@@ -23,7 +23,7 @@ class ProductResponse(BaseModel):
 
 These schemas define the HTTP request and response shapes.
 
-### Repository
+### 🗄️ Repository
 
 ~~~python
 class ProductRepository:
@@ -59,7 +59,7 @@ class ProductRepository:
         return product
 ~~~
 
-### Service
+### 🧠 Service
 
 ~~~python
 class DuplicateSkuError(Exception):
@@ -91,7 +91,7 @@ class ProductService:
         )
 ~~~
 
-### Router
+### 🌐 Router
 
 ~~~python
 from fastapi import APIRouter, HTTPException
@@ -126,7 +126,7 @@ def create_product(
     return ProductResponse(**created_product)
 ~~~
 
-### Application entry point
+### 🚀 Application entry point
 
 ~~~python
 from fastapi import FastAPI
@@ -152,7 +152,7 @@ The complete journey is now:
 
 ---
 
-## Where Should Validation Live?
+## 🔍 Where Should Validation Live?
 
 “Validation” is not one single activity. Place it according to what is being checked.
 
@@ -175,7 +175,7 @@ The application check improves the response. The database constraint protects th
 
 ---
 
-## Error Flow Between the Parts
+## ⚠️ Error Flow Between the Parts
 
 Errors should also cross boundaries deliberately.
 
@@ -199,7 +199,7 @@ This separation becomes valuable when the same business action has multiple entr
 
 ---
 
-## Suggested File Structure
+## 🗂️ Suggested File Structure
 
 A small, understandable first structure is:
 
@@ -245,7 +245,7 @@ Organization by technical layer and organization by feature can both work. Consi
 
 ---
 
-## Why This Structure Helps Testing
+## 🧪 Why This Structure Helps Testing
 
 With an all-in-one endpoint, testing a duplicate SKU may require making an HTTP request and preparing the complete application.
 
@@ -282,7 +282,7 @@ This does not mean every method needs a mocked unit test. Use the separation to 
 
 ---
 
-## What Has Actually Improved?
+## 📊 What Has Actually Improved?
 
 ### Before
 
@@ -317,7 +317,7 @@ Benefits include:
 
 ---
 
-## What This Separation Does Not Guarantee
+## 🚫 What This Separation Does Not Guarantee
 
 Creating three folders does not automatically produce good architecture.
 
@@ -335,7 +335,7 @@ The goal is separation of decisions, not a particular number of files.
 
 ---
 
-## Technical Lead Decision Guide
+## 🧭 Technical Lead Decision Guide
 
 Before introducing or changing layers, ask:
 
@@ -353,7 +353,7 @@ A useful starting principle is:
 
 ---
 
-## Common Mistakes
+## ⚠️ Common Mistakes
 
 ### “Every endpoint needs three classes”
 
@@ -385,7 +385,7 @@ Every layer has a learning and maintenance cost. Use the smallest structure that
 
 ---
 
-## Check Your Understanding
+## ✅ Check Your Understanding
 
 1. What three responsibilities were mixed inside the original endpoint?
 2. Which part should know about HTTP status codes?
@@ -400,7 +400,7 @@ Every layer has a learning and maintenance cost. Use the smallest structure that
 
 ---
 
-## Intentional Stop Point
+## 🛑 Intentional Stop Point
 
 This first lesson does not yet introduce:
 
@@ -416,7 +416,7 @@ This first lesson does not yet introduce:
 
 Those ideas should be introduced only when the application develops the problem that requires them.
 
-## Next Step
+## ➡️ Next Step
 
 Read this note with one question in mind:
 
