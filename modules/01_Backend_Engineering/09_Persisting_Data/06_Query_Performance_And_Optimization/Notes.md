@@ -1,6 +1,6 @@
 # Topic 09.06 — Query Performance and Optimization
 
-## Learning goal
+## 🎯 Learning goal
 
 Understand why a database query becomes slow, how to investigate it, and how to improve it without guessing.
 
@@ -20,7 +20,7 @@ Measure again
 
 ---
 
-## 1. What does “a slow API” mean?
+## 🐢 1. What does “a slow API” mean?
 
 An API request can spend time in several places:
 
@@ -61,7 +61,7 @@ Useful measurements include:
 
 ---
 
-## 2. Start with the actual SQL
+## 🔍 2. Start with the actual SQL
 
 ORM code is not the database operation itself. The database receives SQL.
 
@@ -94,7 +94,7 @@ Do not optimize an imagined query. Optimize the query the database actually rece
 
 ---
 
-## 3. What is an execution plan?
+## 🧭 3. What is an execution plan?
 
 An execution plan is the database's chosen method for answering a query.
 
@@ -141,7 +141,7 @@ A plan is a hypothesis until it is compared with observed execution metrics.
 
 ---
 
-## 4. Sequential scan versus index lookup
+## 📇 4. Sequential scan versus index lookup
 
 Suppose products has one million rows.
 
@@ -181,7 +181,7 @@ Do not create an index for every column automatically.
 
 ---
 
-## 5. When is an index useful?
+## 📇 5. When is an index useful?
 
 An index is usually useful when a query frequently filters, joins, sorts, or enforces uniqueness using a column.
 
@@ -205,7 +205,7 @@ The database optimizer decides whether an index is cheaper than scanning the tab
 
 ---
 
-## 6. Selectivity
+## 🎯 6. Selectivity
 
 Selectivity describes how much a filter narrows the result.
 
@@ -227,7 +227,7 @@ The correct decision depends on table size, data distribution, query shape, and 
 
 ---
 
-## 7. Composite indexes and column order
+## 📇 7. Composite indexes and column order
 
 A composite index contains multiple columns:
 
@@ -256,7 +256,7 @@ Choose the order based on real query patterns and selectivity. Do not assume tha
 
 ---
 
-## 8. Sargability: write filters the database can search
+## ⚙️ 8. Sargability: write filters the database can search
 
 A predicate is often called sargable when the database can use an index efficiently to find matching values.
 
@@ -291,7 +291,7 @@ Always confirm the actual plan for the database engine in use.
 
 ---
 
-## 9. Avoid selecting more data than needed
+## 📦 9. Avoid selecting more data than needed
 
 This query requests every column:
 
@@ -323,7 +323,7 @@ It does not mean that SELECT star is always wrong. It means that the data shape 
 
 ---
 
-## 10. Query count and the N+1 problem
+## 🔁 10. Query count and the N+1 problem
 
 One request that executes many small queries can be slower than one well-designed query.
 
@@ -356,7 +356,7 @@ Measure query count per request. There is no universal number that proves an N+1
 
 ---
 
-## 11. Pagination
+## 📄 11. Pagination
 
 Returning every row from a large table creates increasing work for the database, application, and client.
 
@@ -385,7 +385,7 @@ Keyset pagination is often more stable and efficient for large ordered datasets.
 
 ---
 
-## 12. Joins and indexes
+## 📇 12. Joins and indexes
 
 A join connects rows from related tables.
 
@@ -409,7 +409,7 @@ An index on one table does not automatically make every join fast. The plan depe
 
 ---
 
-## 13. Transactions and query performance
+## 🔄 13. Transactions and query performance
 
 Transactions and performance are connected.
 
@@ -427,7 +427,7 @@ Keep transactions short, but do not split a business operation into independent 
 
 ---
 
-## 14. A practical diagnosis workflow
+## 🩺 14. A practical diagnosis workflow
 
 When an endpoint is slow:
 
