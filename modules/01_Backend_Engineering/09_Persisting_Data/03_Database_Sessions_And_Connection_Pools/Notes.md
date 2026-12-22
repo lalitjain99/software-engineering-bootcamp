@@ -37,7 +37,7 @@ A local database may instead use a Unix domain socket, but TCP is the common cho
 
 A database connection does not use HTTP. It uses the database engine's own wire protocol.
 
-## 1.2 How does a SQL query travel?
+## 📨 1.2 How does a SQL query travel?
 
 The application does not manually convert SQL into bytes. The database driver does this:
 
@@ -80,7 +80,7 @@ HTTPS:   HTTP message → TLS → TCP
 Database: database protocol → optional TLS → TCP
 ~~~
 
-## 1.3 How database authentication works
+## 🔐 1.3 How database authentication works
 
 A database does not use an HTTP Authorization header. The database driver authenticates when it creates a physical connection.
 
@@ -608,6 +608,6 @@ Useful metrics include:
 Compare SQL execution time with connection-hold time. If the database is already at high CPU, increasing the pool may move the bottleneck from the application to the database and worsen the outage.
 
 
-## ➡️ ➡️ What comes next
+## ➡️ What comes next
 
 The next subtopics build on this lifecycle model with ORM sessions, migrations, transactions, concurrent updates, and query-performance diagnosis.
