@@ -49,7 +49,7 @@ CREATE TABLE products (
 - `NOT NULL` prevents required fields from being absent.
 - `UNIQUE` prevents two products from using the same SKU.
 - `CHECK (price > 0)` protects a business/data invariant.
-- A database type such as `NUMERIC` represents a price more deliberately than an unrestricted string.
+- A database type such as `NUMERIC` represents a price more deliberately than an unrestricted string. For money, use a decimal type/`Decimal` in application code or store integer minor units (such as paise); avoid binary floating-point values for persisted monetary calculations.
 
 Application validation improves the client experience. Database constraints remain the final protection for stored data.
 
