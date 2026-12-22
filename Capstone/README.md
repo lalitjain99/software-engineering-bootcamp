@@ -1,68 +1,24 @@
-# Capstone — Production-Grade Enterprise Workflow Platform
+# Capstone — Commerce Order Processing & Workflow Platform
 
-## Goal
+This is one evolving project for practising backend engineering through system design.
 
-Build one evolving FastAPI-based system that demonstrates backend depth, system design, cloud deployment, and Technical Lead decision-making.
+Start with the [project baseline](PROJECT_BASELINE.md), which defines the scope, architecture evolution, learning coverage, and implementation rules.
 
-The product domain is intentionally simple: users create jobs/workflows, workers process them asynchronously, and clients track status and results. The engineering depth—not business complexity—is the focus.
+## Current direction
 
-## Layer 0 — Baseline
+We begin with a layered FastAPI modular monolith and gradually add:
 
-- Define functional and non-functional requirements
-- Establish repository structure, coding standards, and local development workflow
-- Record initial architecture and assumptions
-
-## Layer 1 — Backend Foundation
-
-- Modular FastAPI application
-- PostgreSQL persistence and migrations
-- Validation and consistent error contracts
-- Configuration, structured logging, and tests
-
-## Layer 2 — Enterprise API Concerns
-
+- PostgreSQL persistence
 - Authentication and authorization
-- Idempotent job creation
-- Pagination, filtering, and API versioning
-- Rate limiting and audit trail
+- Orders and inventory
+- Transactions and concurrency control
+- Idempotency and retries
+- Background workers and durable queues
+- Observability and production readiness
+- System-design evolution
 
-## Layer 3 — Performance and Asynchronous Work
+## Development principle
 
-- Async boundaries and background workers
-- Queue or Pub/Sub integration
-- Retry, timeout, dead-letter, and duplicate-delivery handling
-- Redis caching with an explicit invalidation strategy
+> Build the simplest working vertical slice first, then add complexity only when a real requirement justifies it.
 
-## Layer 4 — System Design Evolution
-
-- Capacity estimates and service-level objectives
-- Scaling and data-partitioning strategy
-- Failure-mode analysis and resilience patterns
-- Architecture Decision Records
-- Split components only when evidence justifies the complexity
-
-## Layer 5 — Production Delivery
-
-- Secure multi-stage Docker image
-- CI/CD with tests, scans, artifacts, and release gates
-- Kubernetes deployment on GKE
-- Terraform and Helm-based environment configuration
-- Workload identity, secrets, resource limits, probes, and autoscaling
-- Metrics, logs, traces, dashboards, and alerts
-- Rollback and incident runbook
-
-## Layer 6 — Technical Lead Narrative
-
-- Architecture walkthrough
-- Major decisions and rejected alternatives
-- Production-readiness review
-- Simulated incident and blameless postmortem
-- Interview-ready project and leadership stories
-
-## Definition of Done for Every Layer
-
-- The feature works and is tested.
-- The decision and alternatives are documented.
-- Failure modes are identified.
-- Security and observability are considered.
-- The design can be explained in a Tech Lead interview.
+The project should remain runnable, tested, and explainable after every milestone.
