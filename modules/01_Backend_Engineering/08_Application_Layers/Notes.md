@@ -2,7 +2,7 @@
 
 This chapter is split into two logical parts. Read them in order.
 
-## Part 1 — Architecture Boundaries
+## 🧱 Part 1 — Architecture Boundaries
 
 Read [01_Architecture_Boundaries.md](01_Architecture_Boundaries.md) first.
 
@@ -13,7 +13,7 @@ Topics covered:
 - Dependency direction and HTTP/business/storage boundaries
 - When layering helps and when it becomes unnecessary abstraction
 
-## Part 2 — Implementation, Validation, and Testing
+## 🔧 Part 2 — Implementation, Validation, and Testing
 
 Then read [02_Implementation_And_Testing.md](02_Implementation_And_Testing.md).
 
@@ -25,7 +25,7 @@ Topics covered:
 - Suggested file structures
 - Testing each responsibility at the right level
 
-## Suggested Revision Order
+## 📝 Suggested Revision Order
 
 1. Read Part 1 and explain the responsibility of each layer without looking at the notes.
 2. Trace the request flow in Part 2 from Pydantic validation to the HTTP response.
