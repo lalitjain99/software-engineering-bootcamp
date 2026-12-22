@@ -1,6 +1,6 @@
 # Topic 09.04 — ORM and Database Migrations
 
-## Learning goal
+## 🎯 Learning goal
 
 Understand how an application maps Python objects to relational database tables, how an ORM executes database work, and why production schema changes require migrations.
 
@@ -13,7 +13,7 @@ This topic builds on:
 
 ---
 
-## 1. Why do ORMs exist?
+## 🧬 1. Why do ORMs exist?
 
 An application is usually written using objects and functions:
 
@@ -48,7 +48,7 @@ The ORM does not remove the database. It generates database operations on behalf
 
 ---
 
-## 2. A simple model-to-table mapping
+## 🧱 2. A simple model-to-table mapping
 
 A Python ORM model may represent a database table:
 
@@ -87,7 +87,7 @@ The exact syntax differs between SQLAlchemy, Django ORM, and other libraries, bu
 
 ---
 
-## 3. What happens when an ORM query runs?
+## 🧬 3. What happens when an ORM query runs?
 
 Consider an ORM query that means:
 
@@ -118,7 +118,7 @@ The ORM hides repetitive SQL construction, but the database still executes SQL.
 
 ---
 
-## 4. ORM does not mean “no SQL knowledge required”
+## 🧬 4. ORM does not mean “no SQL knowledge required”
 
 An ORM can make common operations easier, but developers still need to understand:
 
@@ -177,7 +177,7 @@ Calling add does not necessarily mean the row is already permanently stored.
 
 ---
 
-## 6. ORM session versus database connection
+## 🧬 6. ORM session versus database connection
 
 These terms must not be confused.
 
@@ -209,7 +209,7 @@ An ORM session is not automatically the same thing as a physical database connec
 
 ---
 
-## 7. Unit of work
+## 📦 7. Unit of work
 
 An ORM session often acts as a unit of work.
 
@@ -240,7 +240,7 @@ The application must define the transaction boundary carefully. A request should
 ---
 
 
-## 7.1 Why an ORM session should not be shared globally
+## 🧬 7.1 Why an ORM session should not be shared globally
 
 An ORM session is a stateful unit of work. It may keep:
 
@@ -307,7 +307,7 @@ The exact syntax depends on the ORM, but the principle is:
 
 A session-per-request does not necessarily create a new physical database connection every time. The ORM session may borrow a connection from the connection pool and return it after the unit of work completes.
 
-## 8. Flush, commit, and rollback
+## 🔄 8. Flush, commit, and rollback
 
 These operations have different meanings.
 
@@ -369,7 +369,7 @@ This convenience can also surprise developers if a stale object is reused or if 
 
 ---
 
-## 10. Relationships and foreign keys
+## 🔗 10. Relationships and foreign keys
 
 Suppose an order belongs to a customer.
 
@@ -401,7 +401,7 @@ Relationships should be designed with:
 
 ---
 
-## 11. Lazy loading and eager loading
+## ⚡ 11. Lazy loading and eager loading
 
 ### Lazy loading
 
@@ -530,7 +530,7 @@ A practical guideline:
 
 A one-to-many joined load does not automatically create a Cartesian product, but it repeats parent columns for each child row. Joining multiple collection relationships can multiply rows significantly.
 
-## 12. The N+1 query problem
+## 🔍 12. The N+1 query problem
 
 Suppose an endpoint loads one hundred orders and then accesses each order's customer.
 
@@ -641,7 +641,7 @@ The general principle is:
 
 ---
 
-## 13. ORM versus raw SQL
+## 🧬 13. ORM versus raw SQL
 
 ORM advantages:
 
@@ -671,7 +671,7 @@ A mature application may use both. Use the ORM for common application operations
 
 ---
 
-## 14. Repository boundary with an ORM
+## 🧭 14. Repository boundary with an ORM
 
 A repository can hide ORM details from the service layer:
 
@@ -704,7 +704,7 @@ This separation helps the service avoid depending on SQL or ORM-specific APIs. H
 
 ---
 
-## 15. What are database migrations?
+## 🛠️ 15. What are database migrations?
 
 A migration is a versioned, repeatable change to the database schema.
 
@@ -729,7 +729,7 @@ The database schema is not automatically updated safely just because a Python mo
 
 ---
 
-## 16. Why migrations are needed
+## 🛠️ 16. Why migrations are needed
 
 Without migrations, teams may change database schemas manually or recreate tables. This creates problems:
 
@@ -751,7 +751,7 @@ Migration files should be committed to version control.
 
 ---
 
-## 17. Model change versus migration
+## 🧱 17. Model change versus migration
 
 Suppose a developer adds this field to the Python model:
 
@@ -774,7 +774,7 @@ In production, schema changes and application changes may need to be deployed in
 
 ---
 
-## 18. Expand-and-contract migrations
+## 🛠️ 18. Expand-and-contract migrations
 
 For risky changes, use an expand-and-contract approach.
 
@@ -801,7 +801,7 @@ This approach is useful because multiple application instances may run different
 
 ---
 
-## 19. Migration risks
+## 🛠️ 19. Migration risks
 
 A migration can affect production availability.
 
@@ -828,7 +828,7 @@ A technical lead should ask:
 
 ---
 
-## 20. Resumable batch backfills
+## 🔁 20. Resumable batch backfills
 
 A large backfill should not depend on one long transaction. Process a stable, bounded batch and commit it before moving to the next batch.
 
@@ -885,7 +885,7 @@ A production backfill should provide:
 - pause and resume support;
 - monitoring for rows processed, rows remaining, errors, locks, CPU, and replication lag.
 
-## 21. Common mistakes
+## ⚠️ 21. Common mistakes
 
 - Assuming an ORM eliminates the need to understand SQL.
 - Treating an ORM session as the same thing as a database connection.
@@ -900,7 +900,7 @@ A production backfill should provide:
 - Removing old columns before all application versions stop using them.
 - Trusting automatically generated migrations without reviewing them.
 
-## Mental model
+## 🧠 Mental model
 
 ~~~text
 ORM model       → application representation
@@ -911,6 +911,6 @@ Migration       → versioned schema change
 Database        → durable state and constraint authority
 ~~~
 
-## What comes next
+## ➡️ What comes next
 
 The next step is to examine a small ORM model, inspect the SQL it generates, and compare it with equivalent raw SQL. After that, we will build a migration-based hands-on lab.
