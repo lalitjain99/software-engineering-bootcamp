@@ -2,7 +2,7 @@
 
 > This topic is divided into focused subtopics so each concept remains readable, practical, and independently revisable.
 
-## Subtopics
+## 📚 Subtopics
 
 | Status | Subtopic | Focus |
 |:---:|---|---|
@@ -13,7 +13,7 @@
 | ⚪ | 09.05 Transactions and Concurrent Updates | Atomicity, isolation, locking, race conditions, and safe updates |
 | ⚪ | 09.06 Query Performance and Optimization | Indexes, query plans, N+1 queries, pagination, and diagnosis |
 
-## Topic workflow
+## 🧭 Topic workflow
 
 Each Tier A subtopic will follow the normal learning flow:
 
@@ -33,7 +33,7 @@ Interview.md
 
 The current subtopic introduces why a production application needs durable storage. Later subtopics will add SQL, database sessions, ORM usage, migrations, concurrency, and performance without making one document unnecessarily large.
 
-## Core mental model
+## 🧠 Core mental model
 
 ```text
 Python memory  → temporary process state
@@ -43,10 +43,10 @@ Service        → business decisions
 Router         → HTTP translation
 ```
 
-## Capstone direction
+## 🚀 Capstone direction
 
 The Topic 08 Product API remains the capstone baseline. Topic 09 will gradually replace its in-memory repository with durable database storage while keeping the router and service responsibilities clear.
 
-## Revision note
+## 📝 Revision note
 
 Do not try to memorise all database concepts at once. Complete one subtopic, apply it, and revisit it during the weekly recall and planned consolidation checkpoints.
