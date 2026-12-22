@@ -2,7 +2,7 @@
 
 > Data modeling decides how application information is represented and related in the database. SQL is the language used to create, read, update, and delete that data.
 
-## 1. From API model to database model
+## 🔄 1. From API model to database model
 
 The API accepts a product representation:
 
@@ -28,7 +28,7 @@ The API model and database model are related, but they are not identical:
 - The database can enforce uniqueness and valid ranges.
 - The API may use different names or nested structures.
 
-## 2. Designing the products table
+## 🧱 2. Designing the products table
 
 A simple relational design could be:
 
@@ -53,7 +53,7 @@ CREATE TABLE products (
 
 Application validation improves the client experience. Database constraints remain the final protection for stored data.
 
-## 3. Keys and relationships
+## 🔑 3. Keys and relationships
 
 ### Primary key
 
@@ -94,7 +94,7 @@ The foreign key prevents a product from referring to a store that does not exist
 
 A product may use a generated `id` as its primary key while still placing a unique constraint on `sku`.
 
-## 4. Basic SQL operations
+## ✍️ 4. Basic SQL operations
 
 ### Insert
 
@@ -139,7 +139,7 @@ WHERE id = 101;
 
 Deletion also requires an intentional condition. Production systems often use soft deletion when history or auditability matters.
 
-## 5. SQL injection and parameterized queries
+## 🛡️ 5. SQL injection and parameterized queries
 
 ### The unsafe pattern
 
@@ -251,7 +251,7 @@ Parameterized queries are essential, but production defence also includes:
 
 The goal is not merely to reject suspicious characters. The goal is to ensure that user input cannot change the structure of the SQL statement.
 
-## 6. Query result versus application result
+## 📦 6. Query result versus application result
 
 A database returns database-oriented data:
 
@@ -273,7 +273,7 @@ The repository converts that result into an application-oriented object:
 
 The service applies business decisions, and the API response schema decides what the client receives.
 
-## 7. Relationships without forcing everything into one table
+## 🔗 7. Relationships without forcing everything into one table
 
 Suppose a product can have multiple suppliers. Repeating supplier columns inside `products` would become difficult to maintain.
 
@@ -299,7 +299,7 @@ CREATE TABLE product_suppliers (
 
 This keeps each fact in an appropriate place and avoids repeating groups of columns.
 
-## 8. What happens when a referenced row is deleted?
+## 🧭 8. What happens when a referenced row is deleted?
 
 Suppose a product must always belong to an existing store:
 
@@ -324,7 +324,7 @@ Other policies are possible:
 
 The correct policy depends on the business meaning. For our current model, rejecting the deletion is appropriate because every product must belong to a store. A service-level check can provide a friendly error, but the foreign-key rule remains the final protection. Many production systems also use soft deletion, such as `is_active = false`, when historical data must be preserved.
 
-## 9. The repository boundary
+## 🧭 9. The repository boundary
 
 The service should ask for domain operations:
 
@@ -350,7 +350,7 @@ Application object
 
 The service should not contain SQL strings, and the router should not know table names.
 
-## 10. Common mistakes
+## ⚠️ 10. Common mistakes
 
 - Treating API models and database tables as the same contract
 - Relying only on Pydantic for uniqueness or referential integrity
@@ -362,7 +362,7 @@ The service should not contain SQL strings, and the router should not know table
 - Putting unrelated repeated data into one table
 - Assuming an early duplicate check prevents concurrent duplicates
 
-## Mental model
+## 🧠 Mental model
 
 ```text
 API schema      → what clients send and receive
@@ -372,7 +372,7 @@ Repository      → hides SQL and database details
 Service         → applies business meaning and rules
 ```
 
-## What comes next
+## ➡️ What comes next
 
 This subtopic does not yet cover:
 
