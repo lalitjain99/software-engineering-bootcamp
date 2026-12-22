@@ -464,20 +464,6 @@ Repository        → executes database interaction
 Database          → durable state and constraint authority
 ~~~
 
-## What comes next
-
-This subtopic intentionally does not yet cover:
-
-- A specific ORM
-- SQLAlchemy Session implementation
-- Async driver configuration
-- Migration tooling
-- Isolation levels
-- Detailed pool sizing calculations
-- Query performance diagnosis
-
-Those will be introduced in separate subtopics or labs.
-
 
 ## 13. What if a connection is returned with an open transaction?
 
@@ -621,3 +607,7 @@ Useful metrics include:
 
 Compare SQL execution time with connection-hold time. If the database is already at high CPU, increasing the pool may move the bottleneck from the application to the database and worsen the outage.
 
+
+## ➡️ What comes next
+
+The next subtopics build on this lifecycle model with ORM sessions, migrations, transactions, concurrent updates, and query-performance diagnosis.
