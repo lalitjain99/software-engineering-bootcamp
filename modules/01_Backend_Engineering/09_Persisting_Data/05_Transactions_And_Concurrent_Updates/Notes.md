@@ -1,6 +1,6 @@
 # Topic 09.05 — Transactions and Concurrent Updates
 
-## Learning goal
+## 🎯 Learning goal
 
 Understand how a database keeps related changes consistent when requests succeed, fail, or run at the same time.
 
@@ -14,7 +14,7 @@ This topic builds on:
 
 ---
 
-## 1. Why transactions are needed
+## 🔄 1. Why transactions are needed
 
 Many business operations involve more than one database change.
 
@@ -57,7 +57,7 @@ The purpose is to prevent partial work from becoming committed state.
 
 ---
 
-## 2. The four transaction properties: ACID
+## 🔄 2. The four transaction properties: ACID
 
 ### Atomicity
 
@@ -100,7 +100,7 @@ A commit response means the database accepted the transaction as committed. It d
 
 ---
 
-## 3. Transaction lifecycle
+## 🔄 3. Transaction lifecycle
 
 A simplified transaction lifecycle is:
 
@@ -127,7 +127,7 @@ Important rules:
 
 ---
 
-## 4. Transaction boundary in an API
+## 🔄 4. Transaction boundary in an API
 
 Suppose an API creates an order.
 
@@ -157,7 +157,7 @@ External calls such as sending an email or calling a supplier should generally n
 
 ---
 
-## 5. What is a concurrent update?
+## ⚔️ 5. What is a concurrent update?
 
 A concurrent update occurs when two or more requests read or modify overlapping data at the same time.
 
@@ -182,7 +182,7 @@ This is a **lost update**: one update overwrote the effect of another.
 
 ---
 
-## 6. Why application-only checks are unsafe
+## ⚠️ 6. Why application-only checks are unsafe
 
 This code is unsafe under concurrency:
 
@@ -202,7 +202,7 @@ A transaction alone may not solve this at the default isolation level. The appli
 
 ---
 
-## 7. Atomic conditional update
+## 🎯 7. Atomic conditional update
 
 One approach is to make the condition and update a single database statement:
 
@@ -224,7 +224,7 @@ The application should not calculate the new stock value from an old Python obje
 
 ---
 
-## 8. Pessimistic locking
+## 🔒 8. Pessimistic locking
 
 Pessimistic locking means:
 
@@ -268,7 +268,7 @@ Keep the transaction short. Do not call a slow external service while holding th
 
 ---
 
-## 9. Optimistic locking
+## 🔒 9. Optimistic locking
 
 Optimistic locking means:
 
@@ -317,7 +317,7 @@ Cost:
 
 ---
 
-## 10. Pessimistic versus optimistic locking
+## 🔒 10. Pessimistic versus optimistic locking
 
 | Strategy | Simple meaning | What happens to the second request? | Main cost |
 |---|---|---|---|
@@ -339,7 +339,7 @@ The right choice depends on:
 - database capabilities;
 - expected traffic.
 
-## 11. Isolation levels
+## 🧱 11. Isolation levels
 
 An isolation level controls what concurrent transactions can observe.
 
@@ -489,7 +489,7 @@ A serializable transaction failure is usually transient. The application should 
 | Repeatable Read | Keeps a stable view of rows already read | Prevents many read changes during the transaction | Stale snapshot and possible conflicts |
 | Serializable | Makes concurrent work behave like a serial order | Strongest consistency | More blocking, failures, and retries |
 
-## 12. Common concurrency anomalies
+## 🕵️ 12. Common concurrency anomalies
 
 ### Dirty read
 
@@ -511,7 +511,7 @@ Isolation levels and locking strategies determine which anomalies are possible.
 
 ---
 
-## 13. Lock contention and deadlocks
+## 🔒 13. Lock contention and deadlocks
 
 ### Lock contention
 
@@ -571,7 +571,7 @@ A retry must recreate the complete transaction from the beginning. Do not contin
 
 ---
 
-## 14. Transaction retries
+## 🔄 14. Transaction retries
 
 Some transaction failures are transient:
 
@@ -595,7 +595,7 @@ For non-idempotent operations, use an idempotency key or another deduplication s
 
 ---
 
-## 15. Transactions and external side effects
+## 🔄 15. Transactions and external side effects
 
 A database transaction cannot automatically roll back an email, payment request, message, or HTTP call that has already reached another system.
 
@@ -628,7 +628,7 @@ Do not assume database rollback reverses external side effects.
 
 ---
 
-## 16. Testing concurrent updates
+## ⚔️ 16. Testing concurrent updates
 
 A concurrency test should:
 
@@ -651,7 +651,7 @@ Test more than a successful response:
 
 ---
 
-## Common mistakes
+## ⚠️ Common mistakes
 
 - Assuming a transaction automatically prevents every race condition.
 - Reading a value in Python and blindly overwriting it later.
