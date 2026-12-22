@@ -2,7 +2,7 @@
 
 > **Single learning goal:** Separate HTTP handling, business decisions, and data storage so that each part of the application has one clear responsibility.
 
-## Start With the Problem
+## 🧩 Start With the Problem
 
 A small FastAPI endpoint often begins like this:
 
@@ -40,7 +40,7 @@ The endpoint currently does three different jobs:
 
 As the application grows, each job becomes more complicated.
 
-## How the Endpoint Grows
+## 📈 How the Endpoint Grows
 
 Imagine that product creation now requires:
 
@@ -83,7 +83,7 @@ When unrelated changes affect the same function, development becomes risky.
 
 ---
 
-## First Principle: Separate Responsibilities
+## 🧭 First Principle: Separate Responsibilities
 
 For this topic, we will divide the application into three parts:
 
@@ -125,7 +125,7 @@ All three parts can still run inside the same FastAPI process. Separating respon
 
 ---
 
-## 1. Router — The HTTP Boundary
+## 🌐 1. Router — The HTTP Boundary
 
 The router is where the outside HTTP world enters the application.
 
@@ -186,7 +186,7 @@ The goal is not to make the router empty. Its meaningful responsibility is the H
 
 ---
 
-## 2. Service — The Business Use Case
+## 🧠 2. Service — The Business Use Case
 
 A service represents an application action such as:
 
@@ -264,7 +264,7 @@ This may become useful when rules or orchestration appear, but adding layers mec
 
 ---
 
-## 3. Repository — The Storage Boundary
+## 🗄️ 3. Repository — The Storage Boundary
 
 In this topic, “repository” does not mean a GitHub repository.
 
@@ -325,7 +325,7 @@ For example, the repository can report that a product with the SKU already exist
 
 ---
 
-## Boundary Rules to Keep
+## 📏 Boundary Rules to Keep
 
 The dependency direction should remain simple:
 
@@ -337,7 +337,7 @@ A lower-level component should not import a higher-level component. For example,
 
 For this first lesson, the router may construct the in-memory repository and service directly so the wiring is visible. In a larger application, that construction belongs in a composition root or dependency provider; the next FastAPI architecture topic will build on this idea.
 
-## Part 1 Checkpoint
+## ✅ Part 1 Checkpoint
 
 Before moving to Part 2, you should be able to explain:
 
