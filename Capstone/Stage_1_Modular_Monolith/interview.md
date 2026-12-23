@@ -149,3 +149,70 @@ The field and error code identify the rule that failed. Pydantic can change its 
 **Follow-up:** A negative price alone cannot distinguish `gt=0` from `gt=1`. Test the boundary with two prices. Zero paise must fail and one paisa must pass.
 
 </details>
+
+## 🧪 Parameterized testing
+
+### 10. What problem does parameterized testing solve?
+
+<details>
+<summary>Show answer</summary>
+
+I use parameterization when several examples follow the same steps. I write the test logic once and supply rows of inputs and expected results. Pytest collects each row as a separate case.
+
+For example, each row below checks that `ProductCreate` rejects a price and reports the expected error on `price_minor`.
+
+| Input | Expected error code |
+|---|---|
+| `-100` | `greater_than` |
+| `0` | `greater_than` |
+| `100.50` | `int_type` |
+| `"100"` | `int_type` |
+| `True` | `int_type` |
+| `None` | `int_type` |
+
+</details>
+
+### 11. Why prefer `@pytest.mark.parametrize` over a loop inside a test?
+
+<details>
+<summary>Show answer</summary>
+
+Both approaches reuse code. With a plain loop, pytest sees one test. An unhandled assertion failure ends that test and skips the remaining iterations.
+
+With parameterization, pytest reports each row individually and runs the remaining cases by default. I can also rerun just the failing case by its pytest node ID. Options such as `-x` can stop the run after the first failure.
+
+</details>
+
+### 12. When should I write separate test functions?
+
+<details>
+<summary>Show answer</summary>
+
+I split tests when the setup, action or checks differ enough that one function becomes hard to follow.
+
+- **Group together** the six invalid prices. Every row expects a validation error and checks its field and code.
+- **Keep separate** the successful creation case. It inspects the returned product.
+- **Keep separate** a missing-price case if it needs different setup. Omitting the key tests a missing field. Passing `None` supplies the key with an invalid value.
+
+A useful question is whether one precise test name describes every row.
+
+</details>
+
+### 13. Why avoid excessive conditional logic inside parameterized tests?
+
+<details>
+<summary>Show answer</summary>
+
+Branches make it harder to see which checks run for each row. A missing branch can silently skip an assertion. Deriving the expected outcome from the input can also repeat a mistake in the application.
+
+In the price test, supply the expected code in each row and use the same assertions every time.
+
+```python
+assert len(errors) == 1
+assert errors[0]["loc"] == ("price_minor",)
+assert errors[0]["type"] == expected_error_type
+```
+
+Only the `greater_than` cases include the threshold in `ctx`. To verify the boundary directly, pair the zero-price rejection with a successful creation at one paisa. This catches a change from `gt=0` to `gt=1`.
+
+</details>
