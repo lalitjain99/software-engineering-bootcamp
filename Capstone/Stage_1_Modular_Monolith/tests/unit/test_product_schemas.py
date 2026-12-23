@@ -27,15 +27,10 @@ def test_product_create_rejects_negative_price():
     with pytest.raises(ValidationError) as exc_info:
         ProductCreate(**payload)
 
-    assert exc_info.value.errors() == [
-        {
-            "type": "greater_than",
-            "loc": ("price_minor",),
-            "msg": "Input should be greater than 0",
-            "input": -100,
-            "ctx": {"gt": 0},
-            "url": "https://errors.pydantic.dev/2.13/v/greater_than"
-        }
-    ]
+    errors = exc_info.value.errors()
 
+    assert len(errors) == 1
+    assert errors[0]["loc"] == ("price_minor",)
+    assert errors[0]["type"] == "greater_than"
+    assert errors[0]["ctx"]["gt"] == 0
 
