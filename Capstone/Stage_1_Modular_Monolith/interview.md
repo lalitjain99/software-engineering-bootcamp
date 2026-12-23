@@ -106,3 +106,46 @@ Pydantic v2 ignores unknown fields by default. An ignored ID is discarded, so `m
 Our `ProductCreate` uses `ConfigDict(extra="forbid")`. Sending an ID raises a Pydantic `ValidationError` with the error type `extra_forbidden`. This makes a client mistake visible. When FastAPI validates the request body with this model, its default request validation handler returns HTTP 422.
 
 </details>
+
+## 🧪 Negative testing with pytest
+
+### 7. Why avoid `pytest.raises(Exception)` when testing a negative price?
+
+<details>
+<summary>Show answer</summary>
+
+A typo such as `payload["prcie_minor"]` could raise a `KeyError` before Pydantic runs. A broad exception check would accept that error. Use `pytest.raises(ValidationError)` and check the field and rule so that an empty name cannot accidentally satisfy the price test.
+
+</details>
+
+### 8. Why inspect the exception outside the `with` block?
+
+<details>
+<summary>Show answer</summary>
+
+When the constructor raises, Python skips the remaining statements in the block. Pytest captures the expected exception as the block exits. That is when we can inspect `exc_info.value`.
+
+```python
+with pytest.raises(ValidationError) as exc_info:
+    ProductCreate(name="Laptop", sku="LAP-001", price_minor=-100)
+
+errors = exc_info.value.errors()
+assert len(errors) == 1
+assert errors[0]["loc"] == ("price_minor",)
+assert errors[0]["type"] == "greater_than"
+```
+
+If the constructor accepts the negative price, pytest fails the test because the expected exception never occurred.
+
+</details>
+
+### 9. Why check the error code instead of comparing the entire error dictionary?
+
+<details>
+<summary>Show answer</summary>
+
+The field and error code identify the rule that failed. Pydantic can change its message wording or the version in its documentation URL while still enforcing the same rule. Comparing every key would make that harmless change fail our test.
+
+**Follow-up:** A negative price alone cannot distinguish `gt=0` from `gt=1`. Test the boundary with two prices. Zero paise must fail and one paisa must pass.
+
+</details>
