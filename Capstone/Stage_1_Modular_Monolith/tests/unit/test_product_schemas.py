@@ -22,7 +22,7 @@ def test_product_create_rejects_negative_price():
     payload = {
         "name": "Laptop",
         "sku" : "LAP-001",
-        "price_minor":	-100,
+        "price_minor":-100,
     }
 
     with pytest.raises(ValidationError) as exc_info:
