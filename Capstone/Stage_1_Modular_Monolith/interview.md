@@ -216,3 +216,60 @@ assert errors[0]["type"] == expected_error_type
 Only the `greater_than` cases include the threshold in `ctx`. To verify the boundary directly, pair the zero-price rejection with a successful creation at one paisa. This catches a change from `gt=0` to `gt=1`.
 
 </details>
+
+## 🎯 Boundary values and test coverage
+
+### 14. What is Boundary Value Analysis, and why is it important?
+
+<details>
+<summary>Show answer</summary>
+
+The requirement defines the boundary. Boundary Value Analysis helps us choose inputs at and around that boundary to catch mistakes such as using `>=` instead of `>`.
+
+For integer prices greater than zero, try `-1`, `0` and `1`. The most important pair is zero (the largest invalid integer) and one paisa (the smallest valid integer).
+
+</details>
+
+### 15. Why did all seven original tests pass when we changed `gt=0` to `gt=1`?
+
+<details>
+<summary>Show answer</summary>
+
+For strict integer prices, the two rules disagree on exactly one input.
+
+| Input | `gt=0` | `gt=1` |
+|---|---|---|
+| `-100` and `0` | Reject | Reject |
+| `1` | Accept | Reject |
+| `45000` | Accept | Accept |
+| String, float, boolean or null | Reject on type | Reject on type |
+
+The original tests skipped one paisa. For negative and zero prices they checked the error code `greater_than`, which is the same under both rules. The new minimum-price test catches the change by checking that a product priced at one paisa can be created.
+
+</details>
+
+### 16. What do descriptive pytest IDs help us do?
+
+<details>
+<summary>Show answer</summary>
+
+They identify the scenario in local and CI reports and make individual cases easy to rerun. For example, `string-price` tells us that the input was the string `"100"`. The automatically generated label `100-int_type` can leave that unclear.
+
+From the Stage 1 directory, run just that case with:
+
+```bash
+uv run python -m pytest tests/unit/test_product_schemas.py -k "string-price" -v
+```
+
+</details>
+
+### 17. Do more tests guarantee better coverage?
+
+<details>
+<summary>Show answer</summary>
+
+No. A hundred valid prices above one paisa could all miss the same bug. One well-chosen example at the minimum valid price exposes it. Ask which incorrect behaviour each test would catch.
+
+Line coverage measures which lines ran. A test can execute a line without checking the result that matters to the requirement.
+
+</details>
