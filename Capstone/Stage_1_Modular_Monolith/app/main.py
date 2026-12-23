@@ -5,4 +5,4 @@ app = FastAPI(title="Stage 1 Application Development")
 
 @app.get("/health")
 def get_health():
-    return {"health": "ok"}
+    return {"status": "ok"}
