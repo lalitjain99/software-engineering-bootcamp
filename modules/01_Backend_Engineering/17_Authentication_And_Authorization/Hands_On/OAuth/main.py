@@ -95,4 +95,8 @@ def get_oauth_token(authorization_code: str, client_id: str, redirect_uri: str):
         
     }
 
+
+@app.get("/resource/profile")
+def get
+
             
