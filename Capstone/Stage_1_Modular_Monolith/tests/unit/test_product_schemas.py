@@ -20,12 +20,12 @@ def test_product_create_accepts_valid_input():
 @pytest.mark.parametrize(
     "invalid_price, expected_error_type",
     [
-       (-100,"greater_than"),
-       (0,"greater_than"),
-       (100.50,"int_type"),
-       ("100","int_type"),
-       (True,"int_type"),
-       (None,"int_type"),
+        pytest.param(-100, "greater_than", id="negative-price"),
+        pytest.param(0, "greater_than", id="zero-price"),
+        pytest.param("100", "int_type", id="string-price"),
+        pytest.param(100.50, "int_type", id="float-price"),
+        pytest.param(True, "int_type", id="boolean-price"),
+        pytest.param(None, "int_type", id="null-price" ),
     ],
 )
 def test_product_create_rejects_invalid_price(invalid_price, expected_error_type):
@@ -44,3 +44,14 @@ def test_product_create_rejects_invalid_price(invalid_price, expected_error_type
     assert errors[0]["loc"] == ("price_minor",)
     assert errors[0]["type"] == expected_error_type
 
+
+def test_product_create_accepts_minimum_valid_price():
+    payload = {
+            "name": "Laptop",
+            "sku" : "LAP-001",
+            "price_minor": 1,
+        }
+
+    product = ProductCreate(**payload)
+
+    assert product.price_minor == 1
