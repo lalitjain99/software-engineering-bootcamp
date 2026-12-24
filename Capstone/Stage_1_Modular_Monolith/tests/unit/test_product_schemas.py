@@ -59,16 +59,16 @@ def test_product_create_accepts_minimum_valid_price():
 @pytest.mark.parametrize(
         "field_name, invalid_value, expected_error_type",
         [
-            pytest.param("name", "", "string_too_short", id="name-empty-string"),
-            pytest.param("name", " ", "string_too_short", id="name-whitespace-string"),
-            pytest.param("name", None, "string_type", id="name-No-string"),
-            pytest.param("sku", "", "string_too_short", id="sku-empty-string"),
-            pytest.param("sku", " ", "string_too_short", id="sku-whitespace-string"),
-            pytest.param("sku", None, "string_type", id="sku-No-string"),
+            pytest.param("name", "", "string_too_short", id="empty-name"),
+            pytest.param("name", " ", "string_too_short", id="whitespace-name"),
+            pytest.param("name", None, "string_type", id="null-name"),
+            pytest.param("sku", "", "string_too_short", id="empty-sku"),
+            pytest.param("sku", " ", "string_too_short", id="whitespace-sku"),
+            pytest.param("sku", None, "string_type", id="null-sku"),
             
         ]
 )
-def test_product_create_rejects_invalid_string_fields(field_name,invalid_value,expected_error_type):
+def test_product_create_rejects_invalid_string_fields(field_name, invalid_value, expected_error_type):
     payload = {
                 "name": "Laptop",
                 "sku" : "LAP-001",
@@ -78,7 +78,7 @@ def test_product_create_rejects_invalid_string_fields(field_name,invalid_value,e
     payload[field_name] = invalid_value
 
     with pytest.raises(ValidationError) as exc_info:
-            ProductCreate(**payload)
+        ProductCreate(**payload)
     
     errors = exc_info.value.errors()
 
@@ -86,5 +86,22 @@ def test_product_create_rejects_invalid_string_fields(field_name,invalid_value,e
     assert errors[0]["loc"] == (field_name,)
     assert errors[0]["type"] == expected_error_type
 
-    
+@pytest.mark.parametrize(
+        "field_name, value, expected_value",
+        [
+            pytest.param("name", "  Laptop  ", "Laptop", id="name-whitespace"),
+            pytest.param("sku", "  LAP-001  ", "LAP-001", id="sku-whitespace"),
+        ]
+)
+def test_product_create_strips_surrounding_whitespace(field_name, value, expected_value):
+    payload = {
+        "name": "Laptop",
+        "sku": "LAP-001",
+        "price_minor": 45000,
+    }
+    payload[field_name] = value
+
+    product = ProductCreate(**payload)
+
+    assert getattr(product, field_name) == expected_value
     
