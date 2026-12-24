@@ -273,3 +273,57 @@ No. A hundred valid prices above one paisa could all miss the same bug. One well
 Line coverage measures which lines ran. A test can execute a line without checking the result that matters to the requirement.
 
 </details>
+
+## 🧪 Test isolation and pytest fixtures
+
+### 18. What can go wrong if a test modifies a global dictionary?
+
+<details>
+<summary>Show answer</summary>
+
+Tests that share the same dictionary can affect each other. If one sets `payload["sku"] = None`, a later price test may receive two validation errors instead of one. The price test could pass alone and fail in the suite. This is called test order dependence.
+
+Assigning `payload = VALID_PRODUCT` creates another reference to the same dictionary. It does not copy it.
+
+</details>
+
+### 19. Would a helper function solve the problem?
+
+<details>
+<summary>Show answer</summary>
+
+Yes, provided it creates fresh data on each call. For this flat payload, a dictionary literal inside the helper gives each caller an independent dictionary.
+
+```python
+def make_product_payload():
+    return {"name": "Laptop", "sku": "LAP-001", "price_minor": 45000}
+```
+
+A test can call the helper twice if it needs two independent products. A helper that returns the same global dictionary would still share mutations.
+
+</details>
+
+### 20. When is a pytest fixture useful if a helper already works?
+
+<details>
+<summary>Show answer</summary>
+
+A helper is enough for simple data creation. A fixture lets pytest manage when setup runs, supply its result to tests and other fixtures, and run cleanup after a test when needed.
+
+```python
+@pytest.fixture
+def valid_product_payload():
+    return {"name": "Laptop", "sku": "LAP-001", "price_minor": 45000}
+
+
+def test_product_create_accepts_minimum_valid_price(valid_product_payload):
+    valid_product_payload["price_minor"] = 1
+    product = ProductCreate(**valid_product_payload)
+    assert product.price_minor == 1
+```
+
+Pytest matches the argument name to the fixture. With the default function scope, each test case, including each parameterized row, gets a fresh dictionary because this fixture builds one each time it runs. Within one test, pytest caches the fixture result, so repeated requests share that object.
+
+Keep mutable payloads function-scoped. For resources such as a database connection, a fixture can use `yield` to provide the resource and run cleanup afterwards.
+
+</details>
