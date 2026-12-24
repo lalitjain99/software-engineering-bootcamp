@@ -456,3 +456,76 @@ Our [Stage 1 workflow](../../.github/workflows/stage-1-ruff.yml) runs lint and f
 The [hook configuration](../../.pre-commit-config.yaml) limits our checks to Stage 1 Python files. After installation, a normal commit checks matching staged files automatically.
 
 </details>
+
+## 📦 Request fields and response serialization
+
+### 29. How does a missing field differ from a null field?
+
+<details>
+<summary>Show answer</summary>
+
+A missing field has no key in the request. A null field has a key with the explicit JSON value `null`, which becomes `None` in Python. Required and nullable are separate decisions.
+
+| Change to a valid product payload | Pydantic result |
+|---|---|
+| `del payload["name"]` | `missing` |
+| `payload["name"] = None` | `string_type` |
+| `payload["name"] = ""` | `string_too_short` |
+
+For a partial update, an API might treat an omitted field as “leave unchanged” and an explicit null as “clear this value” if the field allows it.
+
+</details>
+
+### 30. Why reject a client-supplied database ID during product creation?
+
+<details>
+<summary>Show answer</summary>
+
+Our database assigns the internal ID. Rejecting a supplied ID makes ownership of that field clear and catches client mistakes early. Accepting arbitrary IDs could also cause collisions if they reach persistence. A client can still supply a business identifier such as the SKU.
+
+`ProductCreate` rejects an extra `id` with `extra_forbidden`. `ProductResponse` requires an ID so clients can refer to the saved product.
+
+</details>
+
+### 31. How do `dict.pop()` and `del` differ?
+
+<details>
+<summary>Show answer</summary>
+
+Both remove a key in place. Use `del payload["sku"]` to remove it. Use `sku = payload.pop("sku")` to also keep the removed value. Both raise `KeyError` for an absent key unless you supply a default to `pop`, such as `payload.pop("sku", None)`.
+
+In a missing-field test, omitting the default helps catch a typo in the field name or an incomplete fixture.
+
+</details>
+
+### 32. Why test a response schema when our application generates the data?
+
+<details>
+<summary>Show answer</summary>
+
+Clients depend on the fields and types they receive. A refactor could omit the generated ID, change a field name or expose an internal field. Schema tests check the model's behaviour. A separate endpoint test checks the actual HTTP status and JSON body returned by FastAPI.
+
+</details>
+
+### 33. When should we compare the full output of `model_dump()`?
+
+<details>
+<summary>Show answer and a test using the product fixture</summary>
+
+Call `model_dump()` on a Pydantic instance to get a Python dictionary. Use `model_dump_json()` for a JSON string.
+
+```python
+def test_product_response_accepts_valid_input(valid_product_payload):
+    product = ProductResponse(id=101, **valid_product_payload)
+    actual = product.model_dump()
+
+    assert actual == {"id": 101, **valid_product_payload}
+    assert type(actual["id"]) is int
+    assert type(actual["price_minor"]) is int
+```
+
+This fixture already contains normalized values. The expected dictionary combines those values with the generated ID. An exact comparison catches missing, changed and unexpected fields. Keep the type checks because Python treats `45000` and `45000.0` as equal.
+
+Compare the entire dictionary when the exact set of fields matters. If clients allow additional fields, checking only the required fields may be appropriate. For Pydantic errors, check the relevant location and error code. Wording and documentation URLs can change independently of the validation rule.
+
+</details>
