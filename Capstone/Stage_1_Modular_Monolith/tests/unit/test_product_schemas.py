@@ -109,10 +109,10 @@ def test_product_create_strips_surrounding_whitespace(
         pytest.param("name", "missing", id="missing-name"),
         pytest.param("sku", "missing", id="missing-sku"),
         pytest.param("price_minor", "missing", id="missing-price"),
-    ]
+    ],
 )
 def test_product_create_rejects_missing_required_fields(
-    valid_product_payload,field_name,expected_error_type
+    valid_product_payload, field_name, expected_error_type
 ):
     valid_product_payload.pop(field_name)
 
@@ -130,8 +130,8 @@ def test_product_create_rejects_client_supplied_id(valid_product_payload):
     valid_product_payload["id"] = 101
 
     with pytest.raises(ValidationError) as exc_info:
-            ProductCreate(**valid_product_payload)
-    
+        ProductCreate(**valid_product_payload)
+
     errors = exc_info.value.errors()
 
     assert len(errors) == 1
@@ -140,15 +140,19 @@ def test_product_create_rejects_client_supplied_id(valid_product_payload):
 
 
 def test_product_response_accepts_valid_input(valid_product_payload):
+    expected_response = {
+        "id": 101,
+        **valid_product_payload,
+    }
+
     product = ProductResponse(id=101, **valid_product_payload)
 
-    assert product.id == 101
-    assert product.name == "Laptop"
-    assert product.sku == "LAP-001"
-    assert product.price_minor == 45000
+    actual_response = product.model_dump()
 
-    assert type(product.id) is int
-    assert type(product.price_minor) is int
+    assert actual_response == expected_response
+    assert type(actual_response["id"]) is int
+    assert type(actual_response["price_minor"]) is int
+
 
 def test_product_response_rejects_missing_id(valid_product_payload):
 
@@ -156,7 +160,7 @@ def test_product_response_rejects_missing_id(valid_product_payload):
         ProductResponse(**valid_product_payload)
 
     errors = exc_info.value.errors()
-    
+
     assert len(errors) == 1
     assert errors[0]["loc"] == ("id",)
     assert errors[0]["type"] == "missing"
