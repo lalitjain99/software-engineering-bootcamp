@@ -3,6 +3,7 @@ from pydantic import ValidationError
 
 from app.schemas.products import ProductCreate
 
+
 @pytest.fixture
 def valid_product_payload():
     return {
@@ -10,6 +11,7 @@ def valid_product_payload():
         "sku": "LAP-001",
         "price_minor": 45000,
     }
+
 
 def test_product_create_accepts_valid_input(valid_product_payload):
 
@@ -20,6 +22,7 @@ def test_product_create_accepts_valid_input(valid_product_payload):
     assert product.price_minor == 45000
     assert type(product.price_minor) is int
 
+
 @pytest.mark.parametrize(
     "invalid_price, expected_error_type",
     [
@@ -28,13 +31,15 @@ def test_product_create_accepts_valid_input(valid_product_payload):
         pytest.param("100", "int_type", id="string-price"),
         pytest.param(100.50, "int_type", id="float-price"),
         pytest.param(True, "int_type", id="boolean-price"),
-        pytest.param(None, "int_type", id="null-price" ),
+        pytest.param(None, "int_type", id="null-price"),
     ],
 )
-def test_product_create_rejects_invalid_price(valid_product_payload, invalid_price, expected_error_type):
+def test_product_create_rejects_invalid_price(
+    valid_product_payload, invalid_price, expected_error_type
+):
 
     valid_product_payload["price_minor"] = invalid_price
-    
+
     with pytest.raises(ValidationError) as exc_info:
         ProductCreate(**valid_product_payload)
 
@@ -52,43 +57,47 @@ def test_product_create_accepts_minimum_valid_price(valid_product_payload):
 
     assert product.price_minor == 1
 
+
 @pytest.mark.parametrize(
-        "field_name, invalid_value, expected_error_type",
-        [
-            pytest.param("name", "", "string_too_short", id="empty-name"),
-            pytest.param("name", " ", "string_too_short", id="whitespace-name"),
-            pytest.param("name", None, "string_type", id="null-name"),
-            pytest.param("sku", "", "string_too_short", id="empty-sku"),
-            pytest.param("sku", " ", "string_too_short", id="whitespace-sku"),
-            pytest.param("sku", None, "string_type", id="null-sku"),
-            
-        ]
+    "field_name, invalid_value, expected_error_type",
+    [
+        pytest.param("name", "", "string_too_short", id="empty-name"),
+        pytest.param("name", " ", "string_too_short", id="whitespace-name"),
+        pytest.param("name", None, "string_type", id="null-name"),
+        pytest.param("sku", "", "string_too_short", id="empty-sku"),
+        pytest.param("sku", " ", "string_too_short", id="whitespace-sku"),
+        pytest.param("sku", None, "string_type", id="null-sku"),
+    ],
 )
-def test_product_create_rejects_invalid_string_fields(valid_product_payload, field_name, invalid_value, expected_error_type):
+def test_product_create_rejects_invalid_string_fields(
+    valid_product_payload, field_name, invalid_value, expected_error_type
+):
 
     valid_product_payload[field_name] = invalid_value
 
     with pytest.raises(ValidationError) as exc_info:
         ProductCreate(**valid_product_payload)
-    
+
     errors = exc_info.value.errors()
 
     assert len(errors) == 1
     assert errors[0]["loc"] == (field_name,)
     assert errors[0]["type"] == expected_error_type
 
+
 @pytest.mark.parametrize(
-        "field_name, value, expected_value",
-        [
-            pytest.param("name", "  Laptop  ", "Laptop", id="name-whitespace"),
-            pytest.param("sku", "  LAP-001  ", "LAP-001", id="sku-whitespace"),
-        ]
+    "field_name, value, expected_value",
+    [
+        pytest.param("name", "  Laptop  ", "Laptop", id="name-whitespace"),
+        pytest.param("sku", "  LAP-001  ", "LAP-001", id="sku-whitespace"),
+    ],
 )
-def test_product_create_strips_surrounding_whitespace(valid_product_payload, field_name, value, expected_value):
+def test_product_create_strips_surrounding_whitespace(
+    valid_product_payload, field_name, value, expected_value
+):
 
     valid_product_payload[field_name] = value
 
     product = ProductCreate(**valid_product_payload)
 
     assert getattr(product, field_name) == expected_value
-    

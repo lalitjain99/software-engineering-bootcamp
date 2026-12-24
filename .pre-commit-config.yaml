@@ -1,0 +1,12 @@
+files: ^Capstone/Stage_1_Modular_Monolith/.*\.py$
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: Ruff lint and safe fixes
+        language: system
+        entry: uvx ruff@0.17.8 check --fix
+      - id: ruff-format
+        name: Ruff format
+        language: system
+        entry: uvx ruff@0.17.8 format
