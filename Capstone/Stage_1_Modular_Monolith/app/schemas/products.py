@@ -14,4 +14,3 @@ class ProductResponse(BaseModel):
     sku: str = Field(min_length=1)
     price_minor: int = Field(gt=0, strict=True)
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
-

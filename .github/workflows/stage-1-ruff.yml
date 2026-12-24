@@ -1,0 +1,28 @@
+name: Stage 1 Python checks
+
+on:
+  push:
+    paths:
+      - 'Capstone/Stage_1_Modular_Monolith/**'
+      - '.github/workflows/stage-1-ruff.yml'
+      - '.pre-commit-config.yaml'
+  pull_request:
+    paths:
+      - 'Capstone/Stage_1_Modular_Monolith/**'
+      - '.github/workflows/stage-1-ruff.yml'
+      - '.pre-commit-config.yaml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ruff:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m pip install ruff==0.17.8
+      - run: ruff check Capstone/Stage_1_Modular_Monolith
+      - run: ruff format --check Capstone/Stage_1_Modular_Monolith
