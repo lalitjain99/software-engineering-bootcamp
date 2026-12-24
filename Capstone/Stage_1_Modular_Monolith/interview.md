@@ -327,3 +327,78 @@ Pytest matches the argument name to the fixture. With the default function scope
 Keep mutable payloads function-scoped. For resources such as a database connection, a fixture can use `yield` to provide the resource and run cleanup afterwards.
 
 </details>
+
+## 🧪 Fixture scope and cleanup
+
+### 21. Why does our function-scoped fixture prevent data leakage?
+
+<details>
+<summary>Show answer</summary>
+
+Pytest runs the fixture once per test case that requests it, including each parameterized row. Our fixture builds a new dictionary each time. When the `null-name` case changes `name` to `None`, the next case still starts with `"Laptop"`.
+
+In our experiment, all 16 cases passed in both normal and reverse order. Sharing one dictionary across the module caused four failures in the original order.
+
+</details>
+
+### 22. Does function scope guarantee isolation if the fixture returns a global dictionary?
+
+<details>
+<summary>Show answer</summary>
+
+No. Scope controls how often pytest runs the fixture. The fixture code determines which object it returns.
+
+```python
+@pytest.fixture
+def valid_product_payload():
+    return GLOBAL_PAYLOAD
+```
+
+Every call returns the same object. A change made by one test can affect a later test, so results can depend on execution order. Constructing the dictionary inside the fixture keeps our payloads independent.
+
+</details>
+
+### 23. When should I choose module or session scope?
+
+<details>
+<summary>Show answer</summary>
+
+I choose a wider scope when setup is expensive and tests can safely share the result. I use the narrowest scope that gives the reuse I need.
+
+| Scope | Example | Why it fits |
+|---|---|---|
+| Function | Product payload | Each case changes its own dictionary. |
+| Module | A large read-only catalogue loaded by one test file | Tests in that file can reuse the parsed data. |
+| Session | A temporary PostgreSQL server for the test suite | Starting the server is expensive. Keep each test's data isolated separately. |
+
+Sharing a database server still requires isolation for rows written by tests. For example, roll back each test's transaction if all writes use that transaction.
+
+</details>
+
+### 24. How do `return` and `yield` differ inside a fixture?
+
+<details>
+<summary>Show answer</summary>
+
+`return` supplies the value and ends the fixture function. It suits our product dictionary because it needs no cleanup.
+
+`yield` supplies the value and pauses the fixture. Pytest resumes it when the fixture scope ends. With the default function scope, cleanup runs after the test, even if an assertion fails.
+
+```python
+import sqlite3
+
+import pytest
+
+
+@pytest.fixture
+def db_connection():
+    connection = sqlite3.connect(":memory:")
+    try:
+        yield connection
+    finally:
+        connection.close()
+```
+
+This example uses Python's built-in SQLite for a small demonstration. If the fixture were module-scoped, the connection would stay open until the module finished.
+
+</details>
