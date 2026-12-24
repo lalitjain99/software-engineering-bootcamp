@@ -402,3 +402,57 @@ def db_connection():
 This example uses Python's built-in SQLite for a small demonstration. If the fixture were module-scoped, the connection would stay open until the module finished.
 
 </details>
+
+## 🛠️ Ruff, pre-commit and GitHub Actions
+
+### 25. What is the difference between a formatter and a linter?
+
+<details>
+<summary>Show answer</summary>
+
+A formatter makes code layout consistent. For example, `ruff format` changes `"name"    :    "Laptop"` to `"name": "Laptop"` inside a dictionary.
+
+A linter checks code against rules. For example, `ruff check` can flag an unused import or an undefined variable. Our hook runs `ruff check --fix` to apply available safe fixes, then formats the result. We still need pytest to verify behaviour such as rejecting zero-price products.
+
+</details>
+
+### 26. Why does pre-commit stop a commit after fixing the code?
+
+<details>
+<summary>Show answer</summary>
+
+Git commits the snapshot staged with `git add`. A hook that edits a file changes the working copy. Pre-commit stops so I can review those edits and decide what belongs in the commit.
+
+- `git diff` shows changes since staging, including hook edits.
+- Stage the changes you want, then use `git diff --staged` to see what Git would commit.
+- Retry the commit if the staged diff contains changes you intend to keep.
+
+If formatting was the only experiment and Ruff restored the original file, staging it again leaves no change to commit.
+
+</details>
+
+### 27. Why run GitHub Actions when we have local hooks?
+
+<details>
+<summary>Show answer</summary>
+
+Local hooks give fast feedback. Someone else might push from a clone where the hook was never installed. GitHub Actions independently checks the submitted code using the same Ruff version.
+
+Our [Stage 1 workflow](../../.github/workflows/stage-1-ruff.yml) runs lint and formatting checks on relevant pushes and pull requests. It reports problems without editing files. Running pytest and requiring a passing check before merge are separate decisions.
+
+</details>
+
+### 28. How do `uv tool install pre-commit` and `pre-commit install` differ?
+
+<details>
+<summary>Show answer</summary>
+
+| Command | What it does | When to run it |
+|---|---|---|
+| `uv tool install pre-commit` | Installs the command-line tool for my user environment | Once per environment |
+| `pre-commit install` | Registers the Git hook in the current clone | Once per clone |
+| `pre-commit run --all-files` | Runs the hooks now on all matching tracked files | Whenever I want a full check |
+
+The [hook configuration](../../.pre-commit-config.yaml) limits our checks to Stage 1 Python files. After installation, a normal commit checks matching staged files automatically.
+
+</details>
