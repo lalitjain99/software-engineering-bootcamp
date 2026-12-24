@@ -55,3 +55,36 @@ def test_product_create_accepts_minimum_valid_price():
     product = ProductCreate(**payload)
 
     assert product.price_minor == 1
+
+@pytest.mark.parametrize(
+        "field_name, invalid_value, expected_error_type",
+        [
+            pytest.param("name", "", "string_too_short", id="name-empty-string"),
+            pytest.param("name", " ", "string_too_short", id="name-whitespace-string"),
+            pytest.param("name", None, "string_type", id="name-No-string"),
+            pytest.param("sku", "", "string_too_short", id="sku-empty-string"),
+            pytest.param("sku", " ", "string_too_short", id="sku-whitespace-string"),
+            pytest.param("sku", None, "string_type", id="sku-No-string"),
+            
+        ]
+)
+def test_product_create_rejects_invalid_string_fields(field_name,invalid_value,expected_error_type):
+    payload = {
+                "name": "Laptop",
+                "sku" : "LAP-001",
+                "price_minor": 45000,
+            }
+
+    payload[field_name] = invalid_value
+
+    with pytest.raises(ValidationError) as exc_info:
+            ProductCreate(**payload)
+    
+    errors = exc_info.value.errors()
+
+    assert len(errors) == 1
+    assert errors[0]["loc"] == (field_name,)
+    assert errors[0]["type"] == expected_error_type
+
+    
+    
