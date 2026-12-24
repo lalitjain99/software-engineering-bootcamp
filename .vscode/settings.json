@@ -4,5 +4,12 @@
     ],
     "python.testing.unittestEnabled": false,
     "python.testing.pytestEnabled": true,
-    "python.testing.cwd": "${workspaceFolder}/Capstone/Stage_1_Modular_Monolith/"
+    "python.testing.cwd": "${workspaceFolder}/Capstone/Stage_1_Modular_Monolith/",
+    "python-envs.pythonProjects": [
+        {
+            "path": "Capstone/Stage_1_Modular_Monolith",
+            "envManager": "ms-python.python:venv",
+            "packageManager": "ms-python.python:pip"
+        }
+    ]
 }

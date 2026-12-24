@@ -3,14 +3,17 @@ from pydantic import ValidationError
 
 from app.schemas.products import ProductCreate
 
-
-def test_product_create_accepts_valid_input():
-    payload = {
+@pytest.fixture
+def valid_product_payload():
+    return {
         "name": "Laptop",
         "sku": "LAP-001",
         "price_minor": 45000,
     }
-    product = ProductCreate(**payload)
+
+def test_product_create_accepts_valid_input(valid_product_payload):
+
+    product = ProductCreate(**valid_product_payload)
 
     assert product.name == "Laptop"
     assert product.sku == "LAP-001"
@@ -28,15 +31,12 @@ def test_product_create_accepts_valid_input():
         pytest.param(None, "int_type", id="null-price" ),
     ],
 )
-def test_product_create_rejects_invalid_price(invalid_price, expected_error_type):
-    payload = {
-        "name": "Laptop",
-        "sku" : "LAP-001",
-        "price_minor": invalid_price,
-    }
+def test_product_create_rejects_invalid_price(valid_product_payload, invalid_price, expected_error_type):
 
+    valid_product_payload["price_minor"] = invalid_price
+    
     with pytest.raises(ValidationError) as exc_info:
-        ProductCreate(**payload)
+        ProductCreate(**valid_product_payload)
 
     errors = exc_info.value.errors()
 
@@ -45,14 +45,10 @@ def test_product_create_rejects_invalid_price(invalid_price, expected_error_type
     assert errors[0]["type"] == expected_error_type
 
 
-def test_product_create_accepts_minimum_valid_price():
-    payload = {
-            "name": "Laptop",
-            "sku" : "LAP-001",
-            "price_minor": 1,
-        }
+def test_product_create_accepts_minimum_valid_price(valid_product_payload):
+    valid_product_payload["price_minor"] = 1
 
-    product = ProductCreate(**payload)
+    product = ProductCreate(**valid_product_payload)
 
     assert product.price_minor == 1
 
@@ -68,17 +64,12 @@ def test_product_create_accepts_minimum_valid_price():
             
         ]
 )
-def test_product_create_rejects_invalid_string_fields(field_name, invalid_value, expected_error_type):
-    payload = {
-                "name": "Laptop",
-                "sku" : "LAP-001",
-                "price_minor": 45000,
-            }
+def test_product_create_rejects_invalid_string_fields(valid_product_payload, field_name, invalid_value, expected_error_type):
 
-    payload[field_name] = invalid_value
+    valid_product_payload[field_name] = invalid_value
 
     with pytest.raises(ValidationError) as exc_info:
-        ProductCreate(**payload)
+        ProductCreate(**valid_product_payload)
     
     errors = exc_info.value.errors()
 
@@ -93,15 +84,11 @@ def test_product_create_rejects_invalid_string_fields(field_name, invalid_value,
             pytest.param("sku", "  LAP-001  ", "LAP-001", id="sku-whitespace"),
         ]
 )
-def test_product_create_strips_surrounding_whitespace(field_name, value, expected_value):
-    payload = {
-        "name": "Laptop",
-        "sku": "LAP-001",
-        "price_minor": 45000,
-    }
-    payload[field_name] = value
+def test_product_create_strips_surrounding_whitespace(valid_product_payload, field_name, value, expected_value):
 
-    product = ProductCreate(**payload)
+    valid_product_payload[field_name] = value
+
+    product = ProductCreate(**valid_product_payload)
 
     assert getattr(product, field_name) == expected_value
     
