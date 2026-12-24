@@ -1,7 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
-from app.schemas.products import ProductCreate
+from app.schemas.products import ProductCreate, ProductResponse
 
 
 @pytest.fixture
@@ -101,3 +101,62 @@ def test_product_create_strips_surrounding_whitespace(
     product = ProductCreate(**valid_product_payload)
 
     assert getattr(product, field_name) == expected_value
+
+
+@pytest.mark.parametrize(
+    "field_name, expected_error_type",
+    [
+        pytest.param("name", "missing", id="missing-name"),
+        pytest.param("sku", "missing", id="missing-sku"),
+        pytest.param("price_minor", "missing", id="missing-price"),
+    ]
+)
+def test_product_create_rejects_missing_required_fields(
+    valid_product_payload,field_name,expected_error_type
+):
+    valid_product_payload.pop(field_name)
+
+    with pytest.raises(ValidationError) as exc_info:
+        ProductCreate(**valid_product_payload)
+
+    errors = exc_info.value.errors()
+
+    assert len(errors) == 1
+    assert errors[0]["loc"] == (field_name,)
+    assert errors[0]["type"] == expected_error_type
+
+
+def test_product_create_rejects_client_supplied_id(valid_product_payload):
+    valid_product_payload["id"] = 101
+
+    with pytest.raises(ValidationError) as exc_info:
+            ProductCreate(**valid_product_payload)
+    
+    errors = exc_info.value.errors()
+
+    assert len(errors) == 1
+    assert errors[0]["loc"] == ("id",)
+    assert errors[0]["type"] == "extra_forbidden"
+
+
+def test_product_response_accepts_valid_input(valid_product_payload):
+    product = ProductResponse(id=101, **valid_product_payload)
+
+    assert product.id == 101
+    assert product.name == "Laptop"
+    assert product.sku == "LAP-001"
+    assert product.price_minor == 45000
+
+    assert type(product.id) is int
+    assert type(product.price_minor) is int
+
+def test_product_response_rejects_missing_id(valid_product_payload):
+
+    with pytest.raises(ValidationError) as exc_info:
+        ProductResponse(**valid_product_payload)
+
+    errors = exc_info.value.errors()
+    
+    assert len(errors) == 1
+    assert errors[0]["loc"] == ("id",)
+    assert errors[0]["type"] == "missing"
