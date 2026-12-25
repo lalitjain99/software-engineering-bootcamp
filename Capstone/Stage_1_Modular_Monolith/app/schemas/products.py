@@ -9,9 +9,8 @@ class ProductCreate(BaseModel):
 
     @field_validator("sku")
     @classmethod
-    def normalize_sku(cls,value:str) -> str:
+    def normalize_sku(cls, value: str) -> str:
         return value.upper()
-
 
 
 class ProductResponse(BaseModel):
