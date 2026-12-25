@@ -179,3 +179,10 @@ def test_product_create_normalizes_sku(valid_product_payload,sku_input, exp_outp
     product = ProductCreate(**valid_product_payload)
 
     assert product.sku == exp_output
+
+
+def test_product_create_preserves_name_case(valid_product_payload):
+    valid_product_payload["name"] = "Macbook Pro"
+    product = ProductCreate(**valid_product_payload)
+
+    assert product.name == "Macbook Pro"
