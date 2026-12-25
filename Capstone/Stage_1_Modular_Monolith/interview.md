@@ -580,3 +580,69 @@ Pydantic validates and serializes data. In our API, `ProductCreate` describes ac
 One product table can support both schemas. The database generates the ID, so the create request omits it and the response includes it. A mapped class describes the table in Python. A migration applies schema changes to the database.
 
 </details>
+
+## 🗄️ Designing the PostgreSQL products table
+
+These are proposed Stage 1 choices. The examples assume one currency and exact SKU matching.
+
+### 38. Should the primary key be an integer or a UUID?
+
+<details>
+<summary>Show answer</summary>
+
+For a single PostgreSQL database, I would use `BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY`. It matches the existing `ProductResponse.id: int`. A UUID is useful when independent systems need to generate IDs before inserting rows. Random UUIDs are harder to guess, but protected operations still require authorization.
+
+</details>
+
+### 39. Should product names and SKUs use TEXT or VARCHAR?
+
+<details>
+<summary>Show answer</summary>
+
+Both store values such as `LAP-001`. Choose `VARCHAR(n)` when a maximum length is part of the contract. Our schemas currently have no maximum, so I would start with `TEXT NOT NULL` and mirror the nonblank rule in a database check. For example, `CHECK (btrim(name) <> '')` rejects empty and ordinary space-only names. PostgreSQL's default `btrim` does not cover all whitespace stripped by Python.
+
+</details>
+
+### 40. How should we choose a type for price_minor?
+
+<details>
+<summary>Show answer</summary>
+
+Choose by unit, precision and maximum price per product. In paise, ₹450.00 becomes `45000`. A PostgreSQL `INTEGER` holds up to 2,147,483,647 paise, or ₹2,14,74,836.47. I would choose `BIGINT` for headroom. Align the API maximum with the supported range or a lower business limit.
+
+Use `NUMERIC(p, s)` when storing exact decimal amounts directly. Floating-point types can round decimal fractions.
+
+</details>
+
+### 41. Why add a database CHECK if Pydantic validates positive prices?
+
+<details>
+<summary>Show answer</summary>
+
+Pydantic gives callers early feedback. PostgreSQL protects every write, including SQL scripts and imports that skip the API. Use `price_minor BIGINT NOT NULL CHECK (price_minor > 0)`. The check alone permits SQL null because the comparison evaluates to unknown. Test that zero fails and one paisa succeeds.
+
+</details>
+
+### 42. Who should maintain created_at and updated_at?
+
+<details>
+<summary>Show answer</summary>
+
+For consistent behaviour across writers, use PostgreSQL `TIMESTAMPTZ` columns with `NOT NULL DEFAULT statement_timestamp()` for both. The default supplies a value on insert when the column is omitted. On update, leave `created_at` unchanged and use a row-level `BEFORE UPDATE` trigger to set `NEW.updated_at` to `statement_timestamp()`.
+
+A default alone does not refresh a timestamp on update. An application-managed update is simpler if all writers reliably use the same code path. PostgreSQL's `now()` tracks transaction start, while `statement_timestamp()` tracks statement start.
+
+</details>
+
+### 43. Does a unique SKU need another index?
+
+<details>
+<summary>Show answer</summary>
+
+PostgreSQL creates a unique B-tree index for `sku TEXT NOT NULL UNIQUE`. The same index supports `WHERE sku = 'LAP-001'`. Frequent equality lookups are no reason to duplicate it. Another index costs storage and write work.
+
+A different lookup such as `WHERE lower(sku) = 'lap-001'` may benefit from an expression index. Decide whether case variants represent the same SKU before choosing how to enforce uniqueness.
+
+</details>
+
+Further reading: [PostgreSQL constraints](https://www.postgresql.org/docs/current/ddl-constraints.html), [numeric types](https://www.postgresql.org/docs/current/datatype-numeric.html), [character types](https://www.postgresql.org/docs/current/datatype-character.html), [timestamp functions](https://www.postgresql.org/docs/current/functions-datetime.html) and [OWASP object access checks](https://cheatsheetseries.owasp.org/cheatsheets/Insecure_Direct_Object_Reference_Prevention_Cheat_Sheet.html).
