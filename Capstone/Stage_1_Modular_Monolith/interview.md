@@ -583,7 +583,7 @@ One product table can support both schemas. The database generates the ID, so th
 
 ## 🗄️ Designing the PostgreSQL products table
 
-These are proposed Stage 1 choices. The examples assume one currency and exact SKU matching.
+These are proposed Stage 1 choices. The examples assume one currency and case-insensitive SKU matching.
 
 ### 38. Should the primary key be an integer or a UUID?
 
@@ -641,8 +641,23 @@ A default alone does not refresh a timestamp on update. An application-managed u
 
 PostgreSQL creates a unique B-tree index for `sku TEXT NOT NULL UNIQUE`. The same index supports `WHERE sku = 'LAP-001'`. Frequent equality lookups are no reason to duplicate it. Another index costs storage and write work.
 
-A different lookup such as `WHERE lower(sku) = 'lap-001'` may benefit from an expression index. Decide whether case variants represent the same SKU before choosing how to enforce uniqueness.
+For our proposed uppercase storage convention, normalize the lookup value before querying. A plain unique constraint alone would still allow mixed-case variants under ordinary case-sensitive equality.
 
 </details>
 
 Further reading: [PostgreSQL constraints](https://www.postgresql.org/docs/current/ddl-constraints.html), [numeric types](https://www.postgresql.org/docs/current/datatype-numeric.html), [character types](https://www.postgresql.org/docs/current/datatype-character.html), [timestamp functions](https://www.postgresql.org/docs/current/functions-datetime.html) and [OWASP object access checks](https://cheatsheetseries.owasp.org/cheatsheets/Insecure_Direct_Object_Reference_Prevention_Cheat_Sheet.html).
+
+### 44. How should we handle case-insensitive SKUs?
+
+<details>
+<summary>Show the Stage 1 decision and proposed implementation</summary>
+
+**Decision:** `LAP-001`, `lap-001` and `Lap-001` identify the same product. A lookup using any variant should find it. Creating a second product with that SKU should return HTTP 409.
+
+**Proposed implementation:** Trim surrounding whitespace and uppercase only the SKU. For example, `"  Lap-001  "` becomes `"LAP-001"`. Preserve the capitalization of product names. Reuse the same normalization rule for creates, imports and lookups.
+
+In PostgreSQL, pair `NOT NULL UNIQUE` with a check such as `CHECK (sku <> '' AND sku = upper(btrim(sku)))` for ordinary spaces and the example codes. Direct writes must use the normalized form. If international SKUs are required, verify that Python and PostgreSQL case and whitespace rules agree for the supported characters.
+
+Test normalization in the schema, duplicate rejection in the database and case-insensitive retrieval through the API.
+
+</details>
