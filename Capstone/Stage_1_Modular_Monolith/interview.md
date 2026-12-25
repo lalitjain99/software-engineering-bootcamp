@@ -529,3 +529,54 @@ This fixture already contains normalized values. The expected dictionary combine
 Compare the entire dictionary when the exact set of fields matters. If clients allow additional fields, checking only the required fields may be appropriate. For Pydantic errors, check the relevant location and error code. Wording and documentation URLs can change independently of the validation rule.
 
 </details>
+
+## 🗃️ Repository design and persistence
+
+### 34. Why keep database queries out of our FastAPI endpoints?
+
+<details>
+<summary>Show answer</summary>
+
+The router handles the HTTP contract, the service coordinates a use case, and the repository handles queries and writes. This lets us change how a product is fetched without rewriting the endpoint. A background import can reuse the same creation service without having to simulate an HTTP request.
+
+A change that affects the public contract can still require changes across layers. For example, introducing a new required field may affect both validation and storage.
+
+</details>
+
+### 35. Who decides what happens when a SKU already exists?
+
+<details>
+<summary>Show answer and a concurrency example</summary>
+
+The service applies the rule that creating a second product with the same SKU is a conflict. PostgreSQL enforces uniqueness with a `UNIQUE` constraint on the required SKU column.
+
+Two requests can both look up `LAP-001` before either inserts it. Both see an available SKU. If the first insert commits, the constraint prevents the second from creating a duplicate. A preliminary lookup is optional and cannot guarantee uniqueness.
+
+The persistence code identifies the specific SKU constraint violation. The transaction owner rolls back the failed transaction. The service reports a duplicate-SKU error, and the HTTP layer maps it to `409 Conflict`. Other integrity errors may have different causes.
+
+</details>
+
+### 36. Should the repository raise HTTP 404 when it finds no product?
+
+<details>
+<summary>Show answer</summary>
+
+A successful query can return no rows. A repository lookup can return `None` and let the service interpret the result.
+
+- During retrieval, a missing product can lead to `ProductNotFound`, which the HTTP layer maps to `404`.
+- During creation, a missing SKU can mean the service can proceed with the insert.
+
+A database outage is a separate failure. Returning `None` for an outage would incorrectly suggest that the product does not exist.
+
+</details>
+
+### 37. How do a Pydantic schema and a SQLAlchemy ORM model differ?
+
+<details>
+<summary>Show answer</summary>
+
+Pydantic validates and serializes data. In our API, `ProductCreate` describes accepted input and `ProductResponse` describes output. SQLAlchemy maps Python objects to database rows and uses a session to track and persist changes.
+
+One product table can support both schemas. The database generates the ID, so the create request omits it and the response includes it. A mapped class describes the table in Python. A migration applies schema changes to the database.
+
+</details>
