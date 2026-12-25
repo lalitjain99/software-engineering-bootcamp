@@ -661,3 +661,64 @@ In PostgreSQL, pair `NOT NULL UNIQUE` with a check such as `CHECK (sku <> '' AND
 Test normalization in the schema, duplicate rejection in the database and case-insensitive retrieval through the API.
 
 </details>
+
+## 🧩 Pydantic field validators and SKU normalization
+
+### 45. Why avoid setting str_to_upper=True on the whole model?
+
+<details>
+<summary>Show answer</summary>
+
+The model-wide setting would uppercase both the product name and SKU. Our [ProductCreate schema](app/schemas/products.py) uses a validator on `sku` alone. That lets us store `LAP-001` while preserving the capitalization of `MacBook Pro`.
+
+</details>
+
+### 46. Why is application-level SKU normalization insufficient for database integrity?
+
+<details>
+<summary>Show answer</summary>
+
+SQL scripts and imports can bypass the API. Even two requests that both normalize to `LAP-001` can race to insert it. The proposed PostgreSQL design uses a check for the normalized form and a unique constraint to prevent duplicate rows. PostgreSQL only enforces the rules we configure.
+
+</details>
+
+### 47. How do normalization and validation differ?
+
+<details>
+<summary>Show answer</summary>
+
+Normalization converts equivalent inputs into a consistent representation. Validation checks whether the value satisfies the rules. They can happen in the same pipeline.
+
+- `"  Lap-001  "` becomes `"Lap-001"` after trimming. It passes the length check and becomes `"LAP-001"`.
+- `"   "` becomes an empty string. It fails `min_length=1` before the uppercase validator runs.
+
+</details>
+
+### 48. Why use @classmethod on normalize_sku?
+
+<details>
+<summary>Show answer</summary>
+
+Python binds the method to the model class and passes that class as `cls`. Field validation runs during construction, so the method can work with the field value without relying on a completed instance. Our method only needs `value`. Pydantic v2 can infer a class method from a `cls` signature, but the explicit decorator makes the binding clear.
+
+</details>
+
+### 49. How do before and after field validators differ?
+
+<details>
+<summary>Show answer</summary>
+
+A `before` validator receives raw input. Its return value goes through normal field validation. It may receive `None` or a number, so calling string methods immediately can fail.
+
+An `after` validator runs only after that field passes its built-in checks. This is the default, so our code can safely call `upper()` on a validated string.
+
+```python
+@field_validator("sku")
+@classmethod
+def normalize_sku(cls, value: str) -> str:
+    return value.upper()
+```
+
+Use `before` when raw input needs preprocessing before parsing. Use `after` when the operation depends on the validated type. Always return the resulting value.
+
+</details>
