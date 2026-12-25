@@ -722,3 +722,69 @@ def normalize_sku(cls, value: str) -> str:
 Use `before` when raw input needs preprocessing before parsing. Use `after` when the operation depends on the validated type. Always return the resulting value.
 
 </details>
+
+## 🗄️ SQLAlchemy declarative mapping
+
+### 50. Why use a common Base for related ORM models?
+
+<details>
+<summary>Show answer</summary>
+
+Our models share one metadata collection and one ORM registry. This makes it easier to resolve foreign keys between tables, refer to related classes by name and give Alembic a single collection of table definitions to compare with the database.
+
+Independent bases normally have separate collections. They can make sense for unrelated databases. Import the model modules before inspecting the metadata so their class definitions have run.
+
+</details>
+
+### 51. How does metadata differ from a record?
+
+<details>
+<summary>Show answer</summary>
+
+Metadata describes the table structure. A record contains the values for one row.
+
+| Schema metadata | Example row value |
+|---|---|
+| products.id is a BIGINT primary key | 101 |
+| products.sku is unique text | LAP-001 |
+| products.price_minor is a positive BIGINT | 45000 |
+
+A table can have a complete definition and zero rows. An empty `Base.metadata.tables` means this metadata collection has no registered table definitions. It tells us nothing about the rows in PostgreSQL.
+
+</details>
+
+### 52. Does defining a declarative ORM model create a PostgreSQL table?
+
+<details>
+<summary>Show answer</summary>
+
+When Python executes the declarative class definition, SQLAlchemy builds the table description and maps the class in memory. Importing the model module is enough to run that definition. No separate manual mapping step is needed for this style.
+
+A physical table requires SQL to run against a database. In this project we plan to review and apply an Alembic migration. Generating a migration file alone does not apply it.
+
+After importing the mapped Product class, inspect the two sides of the mapping.
+
+```python
+print(list(Base.metadata.tables))  # Table names
+print([m.class_.__name__ for m in Base.registry.mappers])  # Class names
+print(Product.__table__ is Base.metadata.tables["products"])  # True
+```
+
+</details>
+
+### 53. Why keep models and schemas separate?
+
+<details>
+<summary>Show answer</summary>
+
+One stored product can have multiple API representations. The ORM model maps a Python object to the products table. Pydantic schemas describe the data clients can send or receive.
+
+| Field | ProductCreate | Product ORM model (planned) | ProductResponse |
+|---|---|---|---|
+| id | Forbidden | Database-generated key | Required |
+| sku | Trim and uppercase | Unique stored value | Required |
+| created_at | Forbidden | Database timestamp | Omitted |
+
+This separation lets us add an internal column without automatically exposing it to clients. The directory names are a project convention.
+
+</details>
