@@ -788,3 +788,53 @@ One stored product can have multiple API representations. The ORM model maps a P
 This separation lets us add an internal column without automatically exposing it to clients. The directory names are a project convention.
 
 </details>
+
+## 🔍 Inspecting the first Product mapping
+
+### 54. Why did importing Product change Base.metadata.tables?
+
+<details>
+<summary>Show answer</summary>
+
+On the first import, Python executes the module, including the `Product(Base)` class definition. SQLAlchemy reads `__tablename__` and the column declarations, registers the table in the shared metadata and creates the mapper for `Product`. The column name `id` has no special role in triggering this process.
+
+Before import, both collections were empty. Afterwards, the table key was `products` and the mapped class was `Product`. No PostgreSQL connection was needed.
+
+</details>
+
+### 55. Why specify both Mapped[int] and BigInteger?
+
+<details>
+<summary>Show answer</summary>
+
+`Mapped[int]` describes an ORM attribute with a Python integer value on an instance. SQLAlchemy normally infers SQL `INTEGER` for that annotation. Passing `BigInteger` to `mapped_column()` explicitly selects PostgreSQL's wider `BIGINT` type. Both SQL types use Python integers.
+
+</details>
+
+### 56. Why is the primary key non-nullable?
+
+<details>
+<summary>Show answer</summary>
+
+A primary key uniquely identifies each row. PostgreSQL requires every primary-key column to be non-null. In this mapping, `primary_key=True` implies `nullable=False`. The identity setting handles generation of the value, which is a separate responsibility.
+
+</details>
+
+### 57. What does Product.__table__ represent?
+
+<details>
+<summary>Show answer and inspect the object</summary>
+
+`Product.__table__` is the SQLAlchemy `Table` object describing the mapped table in memory. Printing it displays its name. Use `.name` for the name string and `.c` for the column collection.
+
+```python
+print(Product.__tablename__)          # products
+print(type(Product.__table__).__name__)  # Table
+print(Product.__table__.name)         # products
+print(Product.__table__.c.id.type)    # BIGINT
+print(Product.__table__ is Base.metadata.tables["products"])  # True
+```
+
+The last expression uses Python's `is` operator. Both references point to the very same object.
+
+</details>
