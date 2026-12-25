@@ -164,3 +164,18 @@ def test_product_response_rejects_missing_id(valid_product_payload):
     assert len(errors) == 1
     assert errors[0]["loc"] == ("id",)
     assert errors[0]["type"] == "missing"
+
+@pytest.mark.parametrize(
+        "sku_input, exp_output",
+        [
+            pytest.param("lap-001",	"LAP-001", id="sku-norm-test1"),
+            pytest.param("Lap-001", "LAP-001", id="sku-norm-test2"),
+            pytest.param(" lap-001 ", "LAP-001", id="sku-norm-test3"),
+            pytest.param("LAP-001", "LAP-001", id="sku-norm-test4"),
+        ]
+)
+def test_product_create_normalizes_sku(valid_product_payload,sku_input, exp_output):
+    valid_product_payload["sku"] = sku_input
+    product = ProductCreate(**valid_product_payload)
+
+    assert product.sku == exp_output

@@ -1,4 +1,4 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class ProductCreate(BaseModel):
@@ -6,6 +6,12 @@ class ProductCreate(BaseModel):
     sku: str = Field(min_length=1)
     price_minor: int = Field(gt=0, strict=True)
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+
+    @field_validator("sku")
+    @classmethod
+    def normalize_sku(cls,value:str) -> str:
+        return value.upper()
+
 
 
 class ProductResponse(BaseModel):
