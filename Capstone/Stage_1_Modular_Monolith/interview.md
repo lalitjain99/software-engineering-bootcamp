@@ -838,3 +838,63 @@ print(Product.__table__ is Base.metadata.tables["products"])  # True
 The last expression uses Python's `is` operator. Both references point to the very same object.
 
 </details>
+
+## 🗃️ Nullability, uniqueness and indexes
+
+### 58. How do nullable=False and unique=True differ?
+
+<details>
+<summary>Show answer</summary>
+
+`nullable=False` requires a non-null value in every row. It allows duplicates unless another rule prevents them. `unique=True` prevents repeated non-null values in a single column. Our product names may repeat, while each SKU must be present and unique.
+
+</details>
+
+### 59. Why does Mapped[str] imply a non-nullable column?
+
+<details>
+<summary>Show answer</summary>
+
+SQLAlchemy reads the annotation during declarative mapping. For an ordinary column with no explicit nullability setting, `Mapped[str]` excludes Python `None`, so SQLAlchemy generates `NOT NULL`. The annotation `Mapped[str | None]` allows it. An explicit `nullable=` setting overrides this inference. The database enforces the constraint when writing rows.
+
+</details>
+
+### 60. Can a nullable column also be unique?
+
+<details>
+<summary>Show answer</summary>
+
+Yes. For example, an optional external reference can be unique when supplied. By default, PostgreSQL lets several rows have NULL in that column. A second occurrence of the same non-null reference fails. PostgreSQL also supports `UNIQUE NULLS NOT DISTINCT` to permit at most one NULL in a single-column unique constraint. A primary key always requires a value.
+
+</details>
+
+### 61. Why can Product.__table__.indexes be empty with a unique SKU?
+
+<details>
+<summary>Show answer and inspect the mapping</summary>
+
+With `mapped_column(Text, unique=True)` and no index flag, SQLAlchemy adds a `UniqueConstraint` to the table. The in-memory collection of `Index` objects can still be empty. PostgreSQL creates a supporting unique B-tree index when the constraint is applied.
+
+```python
+from app.models.product import Product
+
+table = Product.__table__
+print(table.columns.keys())
+for constraint in table.constraints:
+    print(type(constraint).__name__, constraint.columns.keys())
+```
+
+Look for `UniqueConstraint ['sku']`. An ID-only mapping also shows an empty index set, so that set alone cannot confirm SKU uniqueness.
+
+</details>
+
+### 62. Does NOT NULL reject empty or whitespace-only text?
+
+<details>
+<summary>Show answer</summary>
+
+No. Both `''` and `'   '` are strings. For ordinary spaces, `CHECK (btrim(name) <> '')` rejects both. Keep `NOT NULL` because a check that evaluates to SQL unknown permits the row. PostgreSQL's default `btrim` removes spaces, so consider tabs and other whitespace separately when aligning the database rule with Pydantic.
+
+</details>
+
+References: [SQLAlchemy annotated mapping](https://docs.sqlalchemy.org/en/20/orm/declarative_tables.html), [SQLAlchemy column metadata](https://docs.sqlalchemy.org/en/20/core/metadata.html), [PostgreSQL constraints](https://www.postgresql.org/docs/current/ddl-constraints.html).
