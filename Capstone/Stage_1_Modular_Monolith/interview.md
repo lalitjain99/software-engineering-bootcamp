@@ -23,6 +23,7 @@ Pick a question and try to answer it aloud. Open the example, predict the result
 | 68–72 | [Product timestamps](#topic-68) |
 | 73–77 | [Why database migrations matter](#topic-73) |
 | 78–84 | [PostgreSQL roles, ownership and connections](#topic-78) |
+| 85–87 | [Python connections, credentials and pooling](#topic-85) |
 
 ### Try the examples
 
@@ -1942,3 +1943,87 @@ For the local exercise we created only `capstone_user`. The two-role setup is a 
 </details>
 
 Further reading includes [PostgreSQL role attributes](https://www.postgresql.org/docs/17/role-attributes.html), [database creation](https://www.postgresql.org/docs/17/sql-createdatabase.html), [predefined roles](https://www.postgresql.org/docs/17/predefined-roles.html) and [object privileges](https://www.postgresql.org/docs/17/ddl-priv.html).
+
+<a name="topic-85"></a>
+
+## 🐍 Python connections, credentials and pooling
+
+### 85. Why install Psycopg if we already have SQLAlchemy?
+
+<details>
+<summary>Why could we print CREATE TABLE before we could connect to PostgreSQL?</summary>
+
+**SQLAlchemy can produce PostgreSQL SQL in memory. To send it to a running server, it needs a driver such as Psycopg.**
+
+Remember compiling `CreateTable(Product.__table__)`? Python printed the column definitions even before we installed PostgreSQL. Now imagine asking `SELECT current_database()`. Only a live connection can tell us which database we reached.
+
+| Component | Job in our product example |
+|---|---|
+| SQLAlchemy ORM `Session` | Tracks changes to Python objects such as a product whose price we edited. Coordinates the transaction. |
+| SQLAlchemy `Engine` | Manages access to connections through a pool and uses the PostgreSQL dialect to work with the driver. |
+| Psycopg | Connects to PostgreSQL, sends commands and converts returned values into Python values. |
+| PostgreSQL | Executes the SQL and enforces rules such as `price_minor > 0`. |
+
+A driver connection opens a database session on the server. The Python `Session` class belongs to SQLAlchemy's ORM. These two uses of “session” describe different things. A direct Psycopg query needs no ORM object.
+
+Try this in a local Python terminal with Psycopg 3 installed. Enter the password only at the hidden prompt.
+
+```python
+from getpass import getpass
+
+import psycopg
+
+with psycopg.connect(
+    host="localhost",
+    port=5432,
+    dbname="capstone_db",
+    user="capstone_user",
+    password=getpass("Database password: "),
+    connect_timeout=5,
+) as conn:
+    row = conn.execute("SELECT current_database(), current_user").fetchone()
+    print(row)
+```
+
+Expect `('capstone_db', 'capstone_user')`. This query needs no product table. Leaving the block closes this direct connection. Q87 explains what changes when we introduce a pool.
+
+</details>
+
+### 86. What could go wrong if we commit a database password to GitHub?
+
+<details>
+<summary>If we delete the password in the next commit, is the problem solved?</summary>
+
+**Someone who can read the old commit may still recover the password.** Suppose a developer pushes a password on Monday, a teammate clones the project on Tuesday, and the developer deletes the password on Wednesday. The earlier commit can still exist in both repositories.
+
+Someone who can reach the database and authenticate with those credentials can act with the role's permissions. Our local role owns `capstone_db`, so it has more privileges than a typical API role needs.
+
+For a one-time test, use `getpass()` as in Q85. For local application configuration, keep real values in an untracked `.env` and commit only placeholders in `.env.example`. Our repository ignores `.env`. Git ignore rules do not untrack files already committed.
+
+If a real password was pushed, change it immediately, update the applications using it, and review possible misuse. Then address the exposed copies and repository history. Deleting the line alone leaves the old password usable.
+
+</details>
+
+### 87. Do 1,000 FastAPI requests require 1,000 database connections?
+
+<details>
+<summary>What happens when request 11 arrives and all ten connections are busy?</summary>
+
+**The important number is how many requests need the database at the same time.** Opening a fresh connection for every query repeats setup and authentication. A pool lets requests borrow existing connections and return them for reuse.
+
+Imagine one application process with a SQLAlchemy pool configured with `pool_size=10` and `max_overflow=0`. This example limits the pool to ten simultaneous connections. It can open them gradually as demand grows.
+
+| Situation | What happens |
+|---|---|
+| 1,000 requests arrive one after another | One healthy connection could serve all of them in turn. |
+| Ten requests hold connections | All ten are busy. |
+| An eleventh request asks for a connection | It waits for a return. It can time out if the wait takes too long. |
+| One request finishes its database work | The pool can lend the returned connection to a waiting request. |
+
+Think about an endpoint that reads a product and then waits two seconds for an external service. If the database work is complete, release the connection before that wait so another request can use it.
+
+The pool limit applies to each pool. Four worker processes with one such pool each could use up to 40 connections in total. Share the engine within a worker and give each independent request its own ORM session when needed.
+
+</details>
+
+Further reading includes [Psycopg basic usage](https://www.psycopg.org/psycopg3/docs/basic/usage.html), [SQLAlchemy sessions](https://docs.sqlalchemy.org/en/20/orm/session_basics.html), [connection pooling](https://docs.sqlalchemy.org/en/20/core/pooling.html) and [GitHub guidance for exposed secrets](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository).
