@@ -25,5 +25,4 @@ class Product(Base):
 
     price_minor: Mapped[int] = mapped_column(
         BigInteger,
-        Identity(always=True),
     )
