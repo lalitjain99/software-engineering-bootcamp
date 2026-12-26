@@ -898,3 +898,60 @@ No. Both `''` and `'   '` are strings. For ordinary spaces, `CHECK (btrim(name) 
 </details>
 
 References: [SQLAlchemy annotated mapping](https://docs.sqlalchemy.org/en/20/orm/declarative_tables.html), [SQLAlchemy column metadata](https://docs.sqlalchemy.org/en/20/core/metadata.html), [PostgreSQL constraints](https://www.postgresql.org/docs/current/ddl-constraints.html).
+
+## 🛡️ Product table constraints
+
+### 63. What does __table_args__ do in SQLAlchemy?
+
+<details>
+<summary>Show answer</summary>
+
+It passes table-level arguments to SQLAlchemy when it constructs the table. Our [Product model](app/models/product.py) supplies three named `CheckConstraint` objects in a tuple. Other uses include composite unique constraints, indexes and table options.
+
+</details>
+
+### 64. Why give constraints meaningful names?
+
+<details>
+<summary>Show answer</summary>
+
+A name like `ck_products_price_minor_positive` identifies the exact rule that failed. The application can use the reported constraint name to classify the error without parsing message text. A migration can also refer to that name when replacing the constraint.
+
+</details>
+
+### 65. How do column-level and table-level constraints differ?
+
+<details>
+<summary>Show answer</summary>
+
+A column-level check is declared next to its column. A table-level check is declared separately and can reference one or several columns in the same row.
+
+Our `CHECK (price_minor > 0)` is a table-level check on one column. A hypothetical `CHECK (discounted_price <= price_minor)` compares two columns. Both evaluate the row being written.
+
+</details>
+
+### 66. Why keep NOT NULL alongside CHECK (price_minor > 0)?
+
+<details>
+<summary>Show answer</summary>
+
+A SQL check rejects a row when the expression is false. With a null price, `NULL > 0` evaluates to unknown, which passes the check. The separate `NOT NULL` constraint rejects the null price. Zero and negative values fail the positive-price check.
+
+</details>
+
+### 67. Does CHECK (sku = upper(sku)) convert lowercase input to uppercase?
+
+<details>
+<summary>Show answer</summary>
+
+No. PostgreSQL computes the uppercase value for comparison. The check never assigns it back to the column.
+
+| Input | Direct insert under our SKU check | Through ProductCreate |
+|---|---|---|
+| `LAP-001` | Passes | Keeps `LAP-001` |
+| `lap-001` | Fails | Produces `LAP-001` |
+| `" LAP-001 "` | Fails | Produces `LAP-001` |
+
+These examples consider the format check alone. Uniqueness is enforced separately. The full SKU rule also excludes empty strings and uses `btrim` for surrounding spaces. Its default trimming does not cover all whitespace characters.
+
+</details>
