@@ -22,6 +22,7 @@ Pick a question and try to answer it aloud. Open the example, predict the result
 | 63–67 | [Product table constraints](#topic-63) |
 | 68–72 | [Product timestamps](#topic-68) |
 | 73–77 | [Why database migrations matter](#topic-73) |
+| 78–84 | [PostgreSQL roles, ownership and connections](#topic-78) |
 
 ### Try the examples
 
@@ -1780,3 +1781,164 @@ In a linear history, `alembic downgrade -1` runs the current revision’s downgr
 </details>
 
 Further reading includes [SQLAlchemy metadata](https://docs.sqlalchemy.org/en/20/core/metadata.html), [PostgreSQL table changes](https://www.postgresql.org/docs/current/ddl-alter.html) and the [Alembic tutorial](https://alembic.sqlalchemy.org/en/latest/tutorial.html).
+
+<a name="topic-78"></a>
+
+## 🐘 PostgreSQL roles, ownership and connections
+
+### 78. How does a PostgreSQL server differ from a database?
+
+<details>
+<summary>Why did we see four databases after starting just one Windows service?</summary>
+
+**The server is the running software that accepts connections. Each database is a separate collection of schemas and data it manages.**
+
+In our Windows setup, the service `postgresql-x64-17` was already running. The first `\l` in psql showed `postgres`, `template0` and `template1`. Creating `capstone_db` added a fourth database without starting another service. PostgreSQL uses the template databases as starting points when creating databases.
+
+Try this in your capstone connection.
+
+```sql
+SELECT current_database(), current_user, current_schema(), inet_server_port();
+```
+
+| Result | Meaning |
+|---|---|
+| `capstone_db` | The database this session uses |
+| `capstone_user` | The role whose permissions apply to the query |
+| `public` | The first usable schema in the search path |
+| `5432` | The server port this connection reached |
+
+A PostgreSQL schema groups objects such as tables. For example, `public.products` means the table named `products` inside `public`. A Pydantic schema such as `ProductCreate` describes the fields our Python application accepts.
+
+</details>
+
+### 79. How do CREATE ROLE and CREATE USER differ?
+
+<details>
+<summary>Why did a role with a blank Attributes column still let us log in?</summary>
+
+**Both commands create a PostgreSQL role. The default login setting differs.** These two commands are alternative ways to create the same login role. Choose one when setting up a fresh database server.
+
+```sql
+CREATE USER capstone_user;
+-- Equivalent alternative
+CREATE ROLE capstone_user LOGIN;
+```
+
+Without `LOGIN`, `CREATE ROLE` defaults to `NOLOGIN`. That is useful when we want a role that groups permissions for several people without anyone connecting directly as that role.
+
+The `\du` display summarizes attributes. A blank entry for our role is normal. To see the actual login flag, run this read-only query.
+
+```sql
+SELECT rolname, rolcanlogin, rolcreatedb, rolsuper
+FROM pg_roles
+WHERE rolname = 'capstone_user';
+```
+
+Expect `t`, `f`, `f` for the three flags. The role can log in, cannot create databases on its own and is a regular role. Login still requires successful authentication and permission to connect to the selected database.
+
+</details>
+
+### 80. How can capstone_user own a database with NOCREATEDB?
+
+<details>
+<summary>Who ran the command and who received ownership?</summary>
+
+**PostgreSQL checks the authority of the role running the command. The OWNER clause identifies who will own the result.** Look at the command we ran while connected as `postgres`.
+
+```sql
+CREATE DATABASE capstone_db OWNER capstone_user;
+```
+
+- `postgres` executed the command. As a superuser, it had permission to create the database and assign its owner.
+- `capstone_user` received ownership. It never issued a request to create a database.
+
+If `capstone_user` now tries to create another database on its own, `NOCREATEDB` still applies. Creating a table inside `capstone_db` involves a separate permission. Try checking all three facts in one query while connected as `capstone_user`.
+
+```sql
+SELECT
+    r.rolcreatedb AS can_create_databases,
+    d.datdba = r.oid AS owns_this_database,
+    has_schema_privilege(current_user, 'public', 'CREATE') AS can_create_in_public
+FROM pg_roles AS r
+JOIN pg_database AS d ON d.datname = current_database()
+WHERE r.rolname = current_user;
+```
+
+Expected result for our setup is `f | t | t`. The middle expression compares the database owner's internal ID with the current role's ID. The last result explains why Alembic can create tables in `public`.
+
+</details>
+
+### 81. Why should an application avoid superuser credentials?
+
+<details>
+<summary>Whose permissions apply when FastAPI runs a query?</summary>
+
+**PostgreSQL checks the role used by the application connection.** Imagine a developer with no production database login accidentally ships code that tries to remove the products table.
+
+If FastAPI connects as a superuser, PostgreSQL can allow that operation. If FastAPI connects as a role that only reads and writes rows and has no owner rights, PostgreSQL rejects the attempt to drop the table.
+
+This is the principle of least privilege. Give the application only the operations it needs. A role allowed to update prices could still update the wrong rows, so tests and careful queries remain important.
+
+Our local `capstone_user` owns the database. It is useful for learning migrations, but it has more power than a typical production API needs.
+
+</details>
+
+### 82. Do five databases on one server need five ports?
+
+<details>
+<summary>Which connection option changed when we switched databases?</summary>
+
+**One server can serve all five databases through the same port.** Compare the two commands we ran in PowerShell.
+
+```powershell
+psql -h localhost -p 5432 -U postgres -d postgres
+psql -h localhost -p 5432 -U capstone_user -d capstone_db
+```
+
+The host and port stayed the same. The `-d` option selects the database. The `-U` option selects the login role. We changed both because we wanted to test our new credentials.
+
+Two independent server instances listening on the same host IP address normally need different TCP ports. With Docker, two containers can both listen on port 5432 internally while publishing different ports on the same host address.
+
+</details>
+
+### 83. How does a database owner differ from a superuser?
+
+<details>
+<summary>If I own the database, can I automatically read every table?</summary>
+
+**A database and the tables inside it can have different owners.** Suppose `capstone_user` owns `capstone_db`, and a separate migration role creates `public.products` under its own name.
+
+| Question | Answer in this example |
+|---|---|
+| Who owns the database? | `capstone_user` |
+| Who normally owns the new table? | The migration role that created it |
+| Does owning the database automatically grant SELECT on that table? | No. Check table privileges and role membership. |
+
+A superuser can bypass ordinary permission checks throughout the PostgreSQL cluster. The role must still be able to log in to start a session directly.
+
+On a fresh PostgreSQL 17 setup, `public` is normally owned by `pg_database_owner`. PostgreSQL treats the current database owner as a member of that role. This explains the successful check for permission to create objects in the schema in Q80. It gives us no guarantee about who owns a future table.
+
+</details>
+
+### 84. Why use separate roles for Alembic and FastAPI?
+
+<details>
+<summary>Should changing a laptop price require permission to change the table?</summary>
+
+**Alembic changes the database structure during a deployment. FastAPI usually works with the rows during a request.** Imagine these two tasks once the products table exists.
+
+| Task | Example SQL | Proposed role |
+|---|---|---|
+| Add a description column | `ALTER TABLE products ADD COLUMN description TEXT` | Migration role with table ownership rights |
+| Update the price of one laptop | `UPDATE products SET price_minor = 52000 WHERE sku = 'LAP-001'` | Application role with the required read and update privileges |
+
+The migration role can create and own tables and grant the application the privileges it needs. The application should have no way to assume the migration role. Keep the migration credentials available only to the deployment process.
+
+If a request accidentally attempts to alter a table, the application role lacks permission. This separation also lets us rotate the application's password without changing the credentials used for deployments.
+
+For the local exercise we created only `capstone_user`. The two-role setup is a future design.
+
+</details>
+
+Further reading includes [PostgreSQL role attributes](https://www.postgresql.org/docs/17/role-attributes.html), [database creation](https://www.postgresql.org/docs/17/sql-createdatabase.html), [predefined roles](https://www.postgresql.org/docs/17/predefined-roles.html) and [object privileges](https://www.postgresql.org/docs/17/ddl-priv.html).
