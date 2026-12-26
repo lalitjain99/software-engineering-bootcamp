@@ -20,6 +20,7 @@ Pick a question and try to answer it aloud. Open the example, predict the result
 | 54–57 | [Inspecting the first Product mapping](#topic-54) |
 | 58–62 | [Nullability, uniqueness and indexes](#topic-58) |
 | 63–67 | [Product table constraints](#topic-63) |
+| 68–72 | [Product timestamps](#topic-68) |
 
 ### Try the examples
 
@@ -875,7 +876,7 @@ When a SQLAlchemy session sends the insert to PostgreSQL, the database generates
 
 ## 🗄️ Designing the PostgreSQL products table
 
-The model defines the ID, name, SKU and price. Timestamps are a proposed addition. We assume one currency and case-insensitive SKU matching.
+The model defines the ID, name, SKU and price. It also defines two timestamp columns. We use the intended spelling `updated_at` in these examples. We assume one currency and case-insensitive SKU matching.
 
 ### 38. Should the primary key be an integer or a UUID?
 
@@ -961,7 +962,7 @@ For multiple writers, we can use PostgreSQL `TIMESTAMPTZ` columns with `NOT NULL
 
 Why that function? If a transaction begins at 10 AM and runs an update at 11 AM, `now()` still reports the transaction start. `statement_timestamp()` reports when the update statement started.
 
-Python can also set the times if every writer follows the same code path. These columns are a design proposal for our project.
+Python can also set the times if every writer follows the same code path. The model includes insert defaults. Automatic refresh on update is still a proposed change.
 
 </details>
 
@@ -1264,7 +1265,7 @@ table = Product.__table__
 print(table)                                     # products
 print(type(table).__name__)                      # Table
 print(table.name)                                # products
-print(table.columns.keys())                      # ['id', 'name', 'sku', 'price_minor']
+print(table.columns.keys())  # Check the spelling of both timestamp columns here.
 print(table is Base.metadata.tables["products"])  # True
 ```
 
@@ -1519,3 +1520,136 @@ Our full check is `sku <> '' AND sku = upper(btrim(sku))`. Assume an unused SKU 
 The insert fails with `ck_products_sku_format`. The uppercase value existed only during the comparison. To store it, the writer must actually supply it. A second insert of the same uppercase SKU would then be a uniqueness issue, as in Q35.
 
 </details>
+
+<a name="topic-68"></a>
+
+## 🕒 Product timestamps
+
+### 68. What is the difference between `default` and `server_default` in SQLAlchemy?
+
+<details>
+<summary>What happens if a teammate inserts a product directly from a SQL editor?</summary>
+
+**Ask where the instruction to supply a missing value lives.** With `default`, SQLAlchemy supplies it when building or executing the insert. With `server_default`, SQLAlchemy puts a `DEFAULT` clause in the table definition for PostgreSQL to use.
+
+Compare these alternatives for the same column.
+
+| Setting | What happens when the insert omits the timestamp? |
+|---|---|
+| `default=lambda: datetime.now(timezone.utc)` | SQLAlchemy calls the Python function and sends the result. |
+| `default=func.statement_timestamp()` | SQLAlchemy includes a SQL expression in the insert. PostgreSQL evaluates it. |
+| `server_default=func.statement_timestamp()` | PostgreSQL uses the default defined on the table, even for direct SQL. |
+
+The second row is easy to miss. PostgreSQL can calculate the time in both of the last two examples. The difference is whether a direct SQL writer also gets the default.
+
+Try this with a fresh SKU after creating the table with our server defaults.
+
+```sql
+INSERT INTO products (name, sku, price_minor)
+VALUES ('Laptop', 'TIME-001', 45000)
+RETURNING *;
+```
+
+Both times should be filled in. With only SQLAlchemy-side defaults and the same required columns, the direct insert would fail. Explicitly passing SQL `NULL` also fails because the columns are `NOT NULL`. Omitting a field and sending null have different meanings, just as in Q29.
+
+</details>
+
+### 69. Why do we prefer timezone-aware timestamps?
+
+<details>
+<summary>Did the product get created at 10 AM or 4:30 AM?</summary>
+
+**A timezone-aware timestamp identifies a specific moment even when people use different clocks to describe it.**
+
+Imagine you create a product in India and a teammate checks the log in UTC.
+
+| Display | What the clock shows on the same date |
+|---|---|
+| India | 10:00 AM +05:30 |
+| UTC | 04:30 AM +00:00 |
+
+Subtract five hours and thirty minutes from 10 AM. Both entries describe the same event. If a log just says “10 AM”, we need to know which time zone the writer assumed before we can compare it.
+
+Our `DateTime(timezone=True)` produces PostgreSQL `TIMESTAMP WITH TIME ZONE`, also called `TIMESTAMPTZ`. PostgreSQL stores the instant internally in UTC and displays it using the session time zone. The original zone name, such as `Asia/Kolkata`, is not retained.
+
+</details>
+
+### 70. How do `now()` and `statement_timestamp()` differ in PostgreSQL?
+
+<details>
+<summary>Two products are inserted five minutes apart. Why might they show the same time?</summary>
+
+**`now()` uses the transaction start. `statement_timestamp()` uses the start of the current statement.** A transaction groups commands so we can save them together or undo them together.
+
+Suppose the client sends each command separately.
+
+| Command | Time sent | `now()` | `statement_timestamp()` |
+|---|---|---|---|
+| Begin transaction | 10:00 | — | — |
+| Insert laptop | 10:01 | 10:00 | 10:01 |
+| Insert keyboard | 10:06 | 10:00 | 10:06 |
+
+To try this, run each line separately in the same database session. Wait a few seconds between the two queries.
+
+```sql
+BEGIN;
+SELECT now(), statement_timestamp();
+SELECT now(), statement_timestamp();
+ROLLBACK;
+```
+
+The first column stays fixed. The second advances. PostgreSQL uses the time it received the command, so sending the whole script as one message can hide the difference. A single insert that adds 100 rows also gives them the same statement time.
+
+</details>
+
+### 71. Will `server_default` automatically refresh `updated_at` when a price changes?
+
+<details>
+<summary>Predict the result before running the update</summary>
+
+**No. An ordinary update leaves every column you omit unchanged.** Imagine Q68 inserted the laptop at 10 AM. At 11 AM, we change its price.
+
+```sql
+UPDATE products
+SET price_minor = 52000
+WHERE sku = 'TIME-001'
+RETURNING *;
+```
+
+| Point in time | Price in paise | Created | Last updated |
+|---|---|---|---|
+| After insert | 45000 | 10 AM | 10 AM |
+| After this update with only insert defaults | 52000 | 10 AM | 10 AM |
+| Desired result with automatic refresh | 52000 | 10 AM | 11 AM |
+
+The statement only sets the price. To refresh the timestamp, we need another instruction.
+
+- A writer can explicitly include `updated_at = statement_timestamp()` in the update.
+- SQLAlchemy's `onupdate=func.statement_timestamp()` can supply it for updates SQLAlchemy builds when the caller omits that column.
+- A PostgreSQL `BEFORE UPDATE` trigger runs automatically for each affected row, including updates from a SQL editor. This fits our goal of covering multiple writers.
+
+The trigger must be created in the database. Setting `server_onupdate` alone does not create one.
+
+</details>
+
+### 72. What can go wrong when multiple application servers generate their own timestamps?
+
+<details>
+<summary>How can a product appear to change before it was created?</summary>
+
+**Two computers can disagree about the current time. This difference is called clock skew.** Imagine both servers use UTC, but server A is 30 seconds fast.
+
+| Event | Actual UTC time | Time written by the server |
+|---|---|---|
+| Server A creates the laptop | 10:00:00 | 10:00:30 |
+| Server B updates its price | 10:00:10 | 10:00:10 |
+
+The update happened ten seconds later. The saved times make it look twenty seconds earlier. Sorting by those timestamps could put the events in the wrong order.
+
+Using the same PostgreSQL server to generate both timestamps removes this difference between application clocks. Time zones and clock skew are separate issues. Even two clocks set to UTC can disagree.
+
+A statement can also start first and finish last. If we need to know which change won during concurrent edits, a timestamp alone cannot prove commit order.
+
+</details>
+
+Further reading includes [SQLAlchemy defaults](https://docs.sqlalchemy.org/en/20/core/defaults.html), [PostgreSQL date and time types](https://www.postgresql.org/docs/current/datatype-datetime.html) and [PostgreSQL time functions](https://www.postgresql.org/docs/current/functions-datetime.html).
