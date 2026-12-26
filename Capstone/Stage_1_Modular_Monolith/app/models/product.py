@@ -1,4 +1,4 @@
-from sqlalchemy import BigInteger, Identity, Text, CheckConstraint
+from sqlalchemy import BigInteger, CheckConstraint, Identity, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
