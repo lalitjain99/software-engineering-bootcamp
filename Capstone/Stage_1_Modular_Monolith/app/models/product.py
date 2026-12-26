@@ -15,7 +15,6 @@ class Product(Base):
 
     name: Mapped[str] = mapped_column(
         Text,
-        nullable=False,
     )
 
     sku: Mapped[str] = mapped_column(
