@@ -1,7 +1,7 @@
-from sqlalchemy import BigInteger, CheckConstraint, Identity, Text
-from sqlalchemy.orm import Mapped, mapped_column
 from datetime import datetime
-from sqlalchemy import DateTime, func
+
+from sqlalchemy import BigInteger, CheckConstraint, DateTime, Identity, Text, func
+from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
 
@@ -44,11 +44,11 @@ class Product(Base):
     )
 
     created_at: Mapped[datetime] = mapped_column(
-    DateTime(timezone=True),
-    server_default=func.statement_timestamp(),
+        DateTime(timezone=True),
+        server_default=func.statement_timestamp(),
     )
 
     upated_at: Mapped[datetime] = mapped_column(
-    DateTime(timezone=True),
-    server_default=func.statement_timestamp(),
+        DateTime(timezone=True),
+        server_default=func.statement_timestamp(),
     )
