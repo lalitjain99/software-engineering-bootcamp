@@ -1,5 +1,7 @@
 from sqlalchemy import BigInteger, CheckConstraint, Identity, Text
 from sqlalchemy.orm import Mapped, mapped_column
+from datetime import datetime
+from sqlalchemy import DateTime, func
 
 from app.db.base import Base
 
@@ -39,4 +41,14 @@ class Product(Base):
 
     price_minor: Mapped[int] = mapped_column(
         BigInteger,
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+    DateTime(timezone=True),
+    server_default=func.statement_timestamp(),
+    )
+
+    upated_at: Mapped[datetime] = mapped_column(
+    DateTime(timezone=True),
+    server_default=func.statement_timestamp(),
     )
