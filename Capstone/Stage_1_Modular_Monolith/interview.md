@@ -21,6 +21,7 @@ Pick a question and try to answer it aloud. Open the example, predict the result
 | 58–62 | [Nullability, uniqueness and indexes](#topic-58) |
 | 63–67 | [Product table constraints](#topic-63) |
 | 68–72 | [Product timestamps](#topic-68) |
+| 73–77 | [Why database migrations matter](#topic-73) |
 
 ### Try the examples
 
@@ -1653,3 +1654,129 @@ A statement can also start first and finish last. If we need to know which chang
 </details>
 
 Further reading includes [SQLAlchemy defaults](https://docs.sqlalchemy.org/en/20/core/defaults.html), [PostgreSQL date and time types](https://www.postgresql.org/docs/current/datatype-datetime.html) and [PostgreSQL time functions](https://www.postgresql.org/docs/current/functions-datetime.html).
+
+<a name="topic-73"></a>
+
+## 🗃️ Why database migrations matter
+
+Imagine we already have one million products. The business now wants every product to have a description. This is a practice scenario. Our current product model still has six columns.
+
+### 73. Will editing the Product class automatically change PostgreSQL?
+
+<details>
+<summary>Python lists seven columns. Why does PostgreSQL still show six?</summary>
+
+**Editing the model changes what the application expects. PostgreSQL changes when someone executes the corresponding SQL.**
+
+Imagine adding this line inside `Product`.
+
+```python
+description: Mapped[str] = mapped_column(Text)
+```
+
+Start a new Python process and import the updated class. `Product.__table__.columns.keys()` will now include `description`. The database still has the original six columns. A query that tries to read `products.description` can fail because PostgreSQL cannot find it.
+
+A **migration** is a versioned set of instructions for moving the database from one structure to another. Writing the migration and applying it are two separate steps. Plan the order so the column exists before deployed code tries to read it.
+
+</details>
+
+### 74. Can Base.metadata.create_all() add a column to an existing table?
+
+<details>
+<summary>What does “all” refer to?</summary>
+
+**By default, `create_all()` checks which tables in the metadata are missing and creates those tables.** Each table keeps its own column definitions.
+
+Suppose our metadata describes two tables.
+
+| Table | State in PostgreSQL | What `create_all(engine)` does |
+|---|---|---|
+| `products` | Exists, missing `description` | Skips the existing table |
+| `orders` | Does not exist | Creates it with the columns defined for orders |
+
+The word “all” refers to the collection of tables. A column declared on `Product` belongs to `products` alone. The missing step is an `ALTER TABLE` statement to change the existing table.
+
+This explains a common surprise. A test on an empty database sees the new column because it creates the whole table from scratch. An older database still needs the migration.
+
+</details>
+
+### 75. What happens if we add a required column without a default to one million existing rows?
+
+<details>
+<summary>Does PostgreSQL lose the products, or reject the change?</summary>
+
+**PostgreSQL rejects the statement and the existing products remain intact.** Consider this attempted change.
+
+```sql
+ALTER TABLE products ADD COLUMN description TEXT NOT NULL;
+```
+
+What description should PostgreSQL give the first laptop? We supplied no default, so its new value would be `NULL`. That violates `NOT NULL`. Even one existing row is enough to cause this failure. An empty table would allow the change.
+
+For a live application, separate the work into stages.
+
+1. Add the column while allowing nulls.
+
+   ```sql
+   ALTER TABLE products ADD COLUMN description TEXT;
+   ```
+
+2. Update every application and importer that creates products to supply descriptions. Readers should tolerate missing descriptions during the transition.
+3. Fill in descriptions for older products from an approved source such as a supplier catalogue. This is called a **backfill**. For a large table, process manageable batches and monitor progress.
+4. Count how many products are still missing a description.
+
+   ```sql
+   SELECT count(*) FROM products WHERE description IS NULL;
+   ```
+
+5. Once the count is zero and all writers supply the field, enforce the rule.
+
+   ```sql
+   ALTER TABLE products ALTER COLUMN description SET NOT NULL;
+   ```
+
+PostgreSQL checks the data again when applying the constraint. Plan for locking on a busy table. Also remember Q62. An empty string can satisfy `NOT NULL` while leaving the customer with no useful description.
+
+</details>
+
+### 76. How do we keep development, testing and production databases consistent?
+
+<details>
+<summary>What if testing is one migration behind development?</summary>
+
+**Commit the migration files to Git and apply the same reviewed revisions in each environment.** Alembic is a Python tool that runs those files in dependency order. A revision is one named step in the database history.
+
+Imagine a release containing two revisions. A creates `products` and B adds the optional `description` column.
+
+| Environment | Starting revision | Work needed to reach B |
+|---|---|---|
+| Development | B | None |
+| Testing | A | Apply B |
+| Empty practice database | No revision | Apply A, then B |
+
+Alembic normally reads the current revision from `alembic_version` in each database. Once configured, `alembic current` shows the recorded revision. For a release with one latest revision, `alembic upgrade head` applies the missing steps up to that revision.
+
+Use the same release in every environment, test the upgrade on populated data, then verify the resulting structure. A matching revision number alone cannot detect someone manually changing a column in a SQL editor.
+
+</details>
+
+### 77. What if we need to reverse a database change?
+
+<details>
+<summary>Can we undo the requirement without deleting a million descriptions?</summary>
+
+**First decide what needs to be undone.** Suppose the business now says descriptions should be optional. We can keep every description and remove just the requirement.
+
+```sql
+ALTER TABLE products ALTER COLUMN description DROP NOT NULL;
+```
+
+Dropping the entire column would also remove the descriptions people have already written. Adding the column again later cannot recover that text.
+
+In an Alembic revision, `upgrade()` describes the forward change and `downgrade()` describes how to step back. If the latest revision only made descriptions mandatory, its downgrade could simply remove `NOT NULL`.
+
+In a linear history, `alembic downgrade -1` runs the current revision’s downgrade code to move back one revision. Read and test that code before using it. If it would discard data, consider a new migration that fixes the problem while preserving the values. A code rollback and a database rollback are separate decisions.
+
+</details>
+
+Further reading includes [SQLAlchemy metadata](https://docs.sqlalchemy.org/en/20/core/metadata.html), [PostgreSQL table changes](https://www.postgresql.org/docs/current/ddl-alter.html) and the [Alembic tutorial](https://alembic.sqlalchemy.org/en/latest/tutorial.html).
