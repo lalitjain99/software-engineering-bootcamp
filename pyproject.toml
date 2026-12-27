@@ -12,7 +12,8 @@ dependencies = [
     "uuid",
     "sqlalchemy>=2.0",
     "PyJWT",
-    "python-dotenv"
+    "python-dotenv",
+    "psycopg[binary]>=3,<4",
 ]
 
 [dependency-groups]
