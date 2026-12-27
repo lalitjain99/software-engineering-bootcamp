@@ -1,12 +1,21 @@
-files: ^Capstone/Stage_1_Modular_Monolith/.*\.py$
 repos:
   - repo: local
     hooks:
       - id: ruff-check
         name: Ruff lint and safe fixes
         language: system
-        entry: uvx ruff@0.17.8 check --fix
+        entry: uvx ruff@0.17.8 check --fix Capstone/Stage_1_Modular_Monolith
+        pass_filenames: false
+        always_run: true
       - id: ruff-format
         name: Ruff format
         language: system
-        entry: uvx ruff@0.17.8 format
+        entry: uvx ruff@0.17.8 format Capstone/Stage_1_Modular_Monolith
+        pass_filenames: false
+        always_run: true
+      - id: stage-1-pytest
+        name: Stage 1 unit tests
+        language: system
+        entry: uv run --directory Capstone/Stage_1_Modular_Monolith --locked python -m pytest tests/unit -q
+        pass_filenames: false
+        always_run: true
