@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from pydantic import SecretStr
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import URL
 
@@ -12,7 +12,7 @@ class Settings(BaseSettings):
     db_port: int
     db_name: str
     db_user: str
-    db_password: SecretStr
+    db_password: SecretStr = Field(min_length=1)
 
     model_config = SettingsConfigDict(
         env_file=BASE_DIR / ".env",
