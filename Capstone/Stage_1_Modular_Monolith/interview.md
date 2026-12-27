@@ -25,6 +25,7 @@ Pick a question and try to answer it aloud. Open the example, predict the result
 | 78–84 | [PostgreSQL roles, ownership and connections](#topic-78) |
 | 85–87 | [Python connections, credentials and pooling](#topic-85) |
 | 88–91 | [Psycopg cursors and transaction states](#topic-88) |
+| 92–97 | [Commit, rollback and connection lifetime](#topic-92) |
 
 ### Try the examples
 
@@ -2133,3 +2134,149 @@ Compare this with manually calling `conn.close()` during a transaction. PostgreS
 </details>
 
 Further reading includes [Psycopg transaction management](https://www.psycopg.org/psycopg3/docs/basic/transactions.html) and [cursor behaviour](https://www.psycopg.org/psycopg3/docs/api/cursors.html).
+
+<a name="topic-92"></a>
+
+## 🔄 Commit, rollback and connection lifetime
+
+### 92. Why is conn.autocommit False by default in Psycopg?
+
+<details>
+<summary>What if creating a product succeeds but recording its starting stock fails?</summary>
+
+**Python's database API specifies that automatic commits start off. This lets us group several SQL statements into one transaction.** A transaction is a group of operations we want to succeed or fail together.
+
+Imagine a future feature that creates a laptop and records ten units in stock. The business requires both records.
+
+| Step | Separate automatic commits | One transaction |
+|---|---|---|
+| Insert the laptop | Already saved | Waiting for our decision |
+| Insert starting stock | Fails | Fails |
+| Roll back the failed work | The laptop remains because the first insert was already committed | The laptop insert is undone too |
+
+With `autocommit=False`, Psycopg starts a transaction when we execute the first query. We decide where that group of work ends. With `autocommit=True`, we can still explicitly group statements when needed.
+
+</details>
+
+### 93. What is the difference between commit() and rollback()?
+
+<details>
+<summary>Can rollback undo a price change we committed yesterday?</summary>
+
+**A successful commit saves the current transaction's changes. A rollback cancels the current transaction's pending changes.** Both end that transaction.
+
+Suppose the saved price is 45,000 paise. In one transaction we change it to 52,000 and commit. In the next transaction we change it to 60,000 and roll back.
+
+| Action | Price we see on this connection |
+|---|---:|
+| Start with the saved price | 45000 |
+| Change to 52000 and commit | 52000 |
+| Change to 60000 before deciding | 60000 |
+| Roll back the second transaction | 52000 |
+
+Why did we get 52000 instead of 45000? The first transaction was already finished. Restoring 45000 would require another update.
+
+Our earlier `SELECT 100` and `SELECT 200` only read values. With no edits to save or discard, both commit and rollback appear to do the same thing when we inspect the connection state.
+
+</details>
+
+### 94. Does commit() close the database connection?
+
+<details>
+<summary>How can a connection be IDLE and still open?</summary>
+
+**Committing finishes the current transaction. You can keep using the same connection.** These checks answer two different questions.
+
+| Python expression | Expected after a successful commit | Meaning |
+|---|---|---|
+| `conn.info.transaction_status.name` | `'IDLE'` | There is no open transaction. |
+| `conn.closed` | `False` | We can send another query. |
+| `cursor.closed` | `False` | Our ordinary Psycopg cursor is still usable. |
+
+In Q91 we saw the opposite situation. We closed the cursor and the transaction stayed open. A cursor, a transaction and a connection each have their own lifetime.
+
+</details>
+
+### 95. Can one connection execute multiple transactions during its lifetime?
+
+<details>
+<summary>How many times did we connect in this example?</summary>
+
+**One direct connection can handle many transactions in sequence.** Read each row as the next action on the same connection with default Psycopg settings.
+
+| Action | Transaction state afterward | Connection |
+|---|---|---|
+| Connect | IDLE | Open |
+| Execute `SELECT 100` | INTRANS, first transaction | Open |
+| Commit | IDLE | Open |
+| Execute `SELECT 200` | INTRANS, second transaction | Open |
+| Roll back | IDLE | Open |
+| Close connection | Session ended | Closed |
+
+We connected once and completed two transactions. If we had opened two cursors at the same time on this connection, they would have shared its current transaction.
+
+</details>
+
+### 96. Why does the next SELECT change IDLE back to INTRANS?
+
+<details>
+<summary>Did commit switch on automatic commits?</summary>
+
+**Calling `commit()` finishes one transaction. It leaves the `autocommit` setting unchanged.** With automatic commits off, Psycopg begins a fresh transaction when the next query needs one.
+
+Try this with an open, idle connection called `conn` in the Python shell.
+
+```python
+print(conn.autocommit)                     # False
+print(conn.info.transaction_status.name)   # IDLE
+with conn.execute("SELECT 200") as cur:
+    print(cur.fetchone())                  # (200,)
+
+print(conn.info.transaction_status.name)   # INTRANS
+conn.rollback()
+print(conn.info.transaction_status.name)   # IDLE
+```
+
+The transaction starts when the query runs. Reading the row and closing the cursor leave that transaction open. The rollback finishes it.
+
+</details>
+
+### 97. Why should pg_backend_pid() return the same value across a commit?
+
+<details>
+<summary>Does a new transaction require a new PostgreSQL process?</summary>
+
+**The PID identifies the PostgreSQL process serving our direct connection.** A commit ends a transaction while the server continues handling the same session.
+
+Try this read-only example in a Python terminal. The expected result is two equal numbers followed by `True`. Your actual numbers depend on the connection.
+
+```python
+from getpass import getpass
+
+import psycopg
+
+with psycopg.connect(
+    host="localhost",
+    port=5432,
+    dbname="capstone_db",
+    user="capstone_user",
+    password=getpass("Database password: "),
+    connect_timeout=5,
+) as conn:
+    with conn.cursor() as cur:
+        cur.execute("SELECT pg_backend_pid()")
+        first_pid = cur.fetchone()[0]
+        conn.commit()
+        cur.execute("SELECT pg_backend_pid()")
+        second_pid = cur.fetchone()[0]
+        conn.rollback()
+        print(first_pid, second_pid, first_pid == second_pid)
+```
+
+`fetchone()` returns a one-column tuple such as `(14212,)`. The `[0]` extracts the number. Compare the two readings during this run. An earlier connection that you already closed may have had a different PID.
+
+The same PID is expected here because Python connects directly to PostgreSQL. A proxy that assigns different server connections between transactions can change this behaviour.
+
+</details>
+
+Further reading includes [Python's database API](https://peps.python.org/pep-0249/), [Psycopg transaction management](https://www.psycopg.org/psycopg3/docs/basic/transactions.html) and [PostgreSQL session information](https://www.postgresql.org/docs/17/functions-info.html).
