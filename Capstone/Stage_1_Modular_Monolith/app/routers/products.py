@@ -10,7 +10,7 @@ from app.services.products import get_products
 router = APIRouter(prefix="/products", tags=["products"])
 
 
-@router.get("/", response_model=ProductResponse)
+@router.get("/", response_model=list[ProductResponse])
 def get_all_products(db_session: Annotated[Session, Depends(get_db)]):
     products = get_products(session=db_session)
 
