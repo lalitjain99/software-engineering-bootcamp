@@ -24,6 +24,7 @@ Pick a question and try to answer it aloud. Open the example, predict the result
 | 73–77 | [Why database migrations matter](#topic-73) |
 | 78–84 | [PostgreSQL roles, ownership and connections](#topic-78) |
 | 85–87 | [Python connections, credentials and pooling](#topic-85) |
+| 88–91 | [Psycopg cursors and transaction states](#topic-88) |
 
 ### Try the examples
 
@@ -2027,3 +2028,108 @@ The pool limit applies to each pool. Four worker processes with one such pool ea
 </details>
 
 Further reading includes [Psycopg basic usage](https://www.psycopg.org/psycopg3/docs/basic/usage.html), [SQLAlchemy sessions](https://docs.sqlalchemy.org/en/20/orm/session_basics.html), [connection pooling](https://docs.sqlalchemy.org/en/20/core/pooling.html) and [GitHub guidance for exposed secrets](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository).
+
+<a name="topic-88"></a>
+
+## 🔍 Psycopg cursors and transaction states
+
+### 88. Why did a SELECT change the connection from IDLE to INTRANS?
+
+<details>
+<summary>We only read data. Why is there a transaction?</summary>
+
+**Psycopg 3 starts a transaction by default when you run your first query, even for a read.** A transaction groups database operations that you can finish together. Reading a product and updating its price could both belong to one transaction.
+
+In our exercise, the query finished before we inspected the connection. Here is how to read the output.
+
+| Output | Meaning |
+|---|---|
+| `IDLE` before the query | The connection is open with no transaction in progress. |
+| `TUPLES_OK` on the cursor | PostgreSQL successfully produced a query result with columns. The result can contain zero or more rows. |
+| `INTRANS` after the query | The connection is waiting for the next command inside an open transaction. |
+
+The number `2` and the name `INTRANS` describe the same state. Use `conn.info.transaction_status.name` when experimenting so you can read the meaning directly.
+
+A quick pause in the Python shell is fine. A production request that reads a table and then waits minutes for an external service can keep database locks longer than necessary. Finish the transaction once the related database work is complete.
+
+</details>
+
+### 89. Why did the second fetchone() return None?
+
+<details>
+<summary>Our result contained five values. How many rows was that?</summary>
+
+**Each call to `fetchone()` reads the next row in the current result.** Our query returned one row containing five columns.
+
+```python
+('capstone_db', 'capstone_user', 'public', 5432, 14212)
+```
+
+The first call consumed that entire tuple. The second returned `None` because there were no unread rows. Fetching again does not rerun the SQL or finish the transaction.
+
+Try a different query on an open connection to see the difference between a missing value and a missing row.
+
+```python
+with conn.execute("SELECT NULL::integer") as cur:
+    print(cur.fetchone())  # (None,)
+    print(cur.fetchone())  # None
+```
+
+`(None,)` is one row with one SQL null value. `None` on its own means there is no next row. Use the connection block in Q91 to manage the transaction around this example.
+
+</details>
+
+### 90. Does closing a cursor close the database session?
+
+<details>
+<summary>Can we still send another query through the same connection?</summary>
+
+**Closing a cursor releases its resources. The direct connection and its PostgreSQL session remain open for another query.**
+
+Imagine opening two cursors on one connection. The first reads a product and the second reads its price. Each cursor tracks its own results. Both share the connection's transaction. Closing the first cursor leaves the second usable.
+
+In our experiment, `cursor.closed` was `True` and `conn.closed` was `False`. We could have called `conn.execute(...)` again to get another cursor. On this direct connection, `pg_backend_pid()` would still have returned the same PostgreSQL process ID. A fresh connection may have a different ID.
+
+</details>
+
+### 91. Does closing the cursor end the transaction? How do we finish it safely?
+
+<details>
+<summary>Watch the transaction end while the connection stays open</summary>
+
+**Closing the cursor leaves the transaction open.** Use `conn.commit()` to finish successfully and save changes, or `conn.rollback()` to finish and discard pending changes. Both normally leave the connection available for another query.
+
+Try this complete exercise in a local Python terminal. It only reads data and works before we create any application tables.
+
+```python
+from getpass import getpass
+
+import psycopg
+
+with psycopg.connect(
+    host="localhost",
+    port=5432,
+    dbname="capstone_db",
+    user="capstone_user",
+    password=getpass("Database password: "),
+    connect_timeout=5,
+) as conn:
+    print(conn.info.transaction_status.name)      # IDLE
+    with conn.execute("SELECT 1") as cur:
+        print(cur.fetchone())                     # (1,)
+    print(cur.closed, conn.closed)                 # True False
+    print(conn.info.transaction_status.name)      # INTRANS
+    conn.rollback()
+    print(conn.info.transaction_status.name)      # IDLE
+    print(conn.closed)                            # False
+
+print(conn.closed)                                # True
+```
+
+The inner `with` closes the cursor. We explicitly roll back to see the transaction end before we close the connection. The outer `with` closes this direct Psycopg connection. If a transaction is still open when that block ends, Psycopg commits on normal exit or rolls back if an exception escapes the block.
+
+Compare this with manually calling `conn.close()` during a transaction. PostgreSQL discards any uncommitted changes when the session ends. Our original query only read data, so there were no edits to lose.
+
+</details>
+
+Further reading includes [Psycopg transaction management](https://www.psycopg.org/psycopg3/docs/basic/transactions.html) and [cursor behaviour](https://www.psycopg.org/psycopg3/docs/api/cursors.html).
