@@ -67,8 +67,8 @@ Our price is 45,000 paise. A developer accidentally changes the output from an i
 
 ```python
 price = 45000.0
-print(price == 45000)       # True
-print(type(price) is int)   # False
+print(price == 45000)  # True
+print(type(price) is int)  # False
 ```
 
 The first line checks the amount. Python considers those numbers equal. The second checks how the amount is represented. That is why our test keeps both assertions.
@@ -462,8 +462,8 @@ original = {"sku": "LAP-001", "price_minor": 45000}
 first = original
 second = original
 first["sku"] = None
-print(second["sku"])      # None
-print(first is second)    # True
+print(second["sku"])  # None
+print(first is second)  # True
 ```
 
 Assignment gave the same dictionary two more names. Now imagine the second test sets a negative price. It expects one error but gets two, because the first test left the SKU invalid.
@@ -489,7 +489,7 @@ first = make_product_payload()
 second = make_product_payload()
 first["price_minor"] = -100
 print(second["price_minor"])  # 45000
-print(first is second)        # False
+print(first is second)  # False
 ```
 
 The dictionary is created inside the function. Changing one product leaves the other alone. A helper is useful even inside one test when you need two independent products.
@@ -552,6 +552,7 @@ Within a single test, pytest reuses the same fixture result if that test and ano
 
 ```python
 GLOBAL_PAYLOAD = {"name": "Laptop", "sku": "LAP-001", "price_minor": 45000}
+
 
 @pytest.fixture
 def valid_product_payload():
@@ -627,7 +628,7 @@ If we changed the scope to `module`, cleanup would wait until the tests in that 
 **A formatter arranges the code. A linter checks rules that can point to mistakes.** Ruff can do both jobs.
 
 ```python
-def total(price,quantity):
+def total(price, quantity):
     return price * quantiy
 ```
 
@@ -738,9 +739,9 @@ second = first.copy()
 del first["sku"]
 removed = second.pop("sku")
 
-print(first == second)                 # True
-print(removed)                         # LAP-001
-print(second.pop("sku", "absent"))     # absent
+print(first == second)  # True
+print(removed)  # LAP-001
+print(second.pop("sku", "absent"))  # absent
 ```
 
 By the last line the SKU is already gone. The second argument tells `pop` what to return in that situation. Without a default, both operations raise `KeyError` for an absent key.
@@ -773,8 +774,8 @@ A later endpoint test should also check the actual HTTP status and JSON body. A 
 
 ```python
 product = ProductResponse(id=101, **payload)
-print(product.sku)                      # LAP-001
-print(product.model_dump()["sku"])      # LAP-001
+print(product.sku)  # LAP-001
+print(product.model_dump()["sku"])  # LAP-001
 print(type(product.model_dump_json()))  # <class 'str'>
 ```
 
@@ -868,7 +869,7 @@ from app.models.product import Product
 request = ProductCreate(name="Laptop", sku=" lap-001 ", price_minor=45000)
 row = Product(**request.model_dump())
 print(row.sku)  # LAP-001
-print(row.id)   # None
+print(row.id)  # None
 ```
 
 `ProductCreate` cleaned the SKU. `model_dump()` gave us a dictionary, and `**` passed its fields to `Product`. So far we only have Python objects.
@@ -1021,7 +1022,7 @@ Use the same cleanup for future lookups. Otherwise a search for `lap-001` could 
 ```python
 product = ProductCreate(name="MacBook Pro", sku="mb-01", price_minor=45000)
 print(product.name)  # MacBook Pro
-print(product.sku)   # MB-01
+print(product.sku)  # MB-01
 ```
 
 A global setting would produce `MACBOOK PRO`. Using `@field_validator("sku")` limits the change to the field that needs it. Shared settings still make sense when the same rule applies to every string, as with trimming our surrounding spaces.
@@ -1069,6 +1070,7 @@ Pydantic calls our function a field validator even though the work we do inside 
 
 ```python
 from pydantic import field_validator
+
 
 # Inside ProductCreate
 @field_validator("sku")
@@ -1267,9 +1269,9 @@ from app.db.base import Base
 from app.models.product import Product
 
 table = Product.__table__
-print(table)                                     # products
-print(type(table).__name__)                      # Table
-print(table.name)                                # products
+print(table)  # products
+print(type(table).__name__)  # Table
+print(table.name)  # products
 print(table.columns.keys())  # Check the spelling of both timestamp columns here.
 print(table is Base.metadata.tables["products"])  # True
 ```
@@ -2063,7 +2065,7 @@ A quick pause in the Python shell is fine. A production request that reads a tab
 **Each call to `fetchone()` reads the next row in the current result.** Our query returned one row containing five columns.
 
 ```python
-('capstone_db', 'capstone_user', 'public', 5432, 14212)
+("capstone_db", "capstone_user", "public", 5432, 14212)
 ```
 
 The first call consumed that entire tuple. The second returned `None` because there were no unread rows. Fetching again does not rerun the SQL or finish the transaction.
@@ -2115,16 +2117,16 @@ with psycopg.connect(
     password=getpass("Database password: "),
     connect_timeout=5,
 ) as conn:
-    print(conn.info.transaction_status.name)      # IDLE
+    print(conn.info.transaction_status.name)  # IDLE
     with conn.execute("SELECT 1") as cur:
-        print(cur.fetchone())                     # (1,)
-    print(cur.closed, conn.closed)                 # True False
-    print(conn.info.transaction_status.name)      # INTRANS
+        print(cur.fetchone())  # (1,)
+    print(cur.closed, conn.closed)  # True False
+    print(conn.info.transaction_status.name)  # INTRANS
     conn.rollback()
-    print(conn.info.transaction_status.name)      # IDLE
-    print(conn.closed)                            # False
+    print(conn.info.transaction_status.name)  # IDLE
+    print(conn.closed)  # False
 
-print(conn.closed)                                # True
+print(conn.closed)  # True
 ```
 
 The inner `with` closes the cursor. We explicitly roll back to see the transaction end before we close the connection. The outer `with` closes this direct Psycopg connection. If a transaction is still open when that block ends, Psycopg commits on normal exit or rolls back if an exception escapes the block.
@@ -2227,14 +2229,14 @@ We connected once and completed two transactions. If we had opened two cursors a
 Try this with an open, idle connection called `conn` in the Python shell.
 
 ```python
-print(conn.autocommit)                     # False
-print(conn.info.transaction_status.name)   # IDLE
+print(conn.autocommit)  # False
+print(conn.info.transaction_status.name)  # IDLE
 with conn.execute("SELECT 200") as cur:
-    print(cur.fetchone())                  # (200,)
+    print(cur.fetchone())  # (200,)
 
-print(conn.info.transaction_status.name)   # INTRANS
+print(conn.info.transaction_status.name)  # INTRANS
 conn.rollback()
-print(conn.info.transaction_status.name)   # IDLE
+print(conn.info.transaction_status.name)  # IDLE
 ```
 
 The transaction starts when the query runs. Reading the row and closing the cursor leave that transaction open. The rollback finishes it.
