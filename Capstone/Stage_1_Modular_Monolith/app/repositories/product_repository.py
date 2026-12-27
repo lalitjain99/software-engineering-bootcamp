@@ -1,0 +1,10 @@
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.models.product import Product
+
+
+def get_all_products(session: Session) -> list[Product]:
+    statement = select(Product).order_by(Product.id)
+
+    return list(session.scalars(statement))
