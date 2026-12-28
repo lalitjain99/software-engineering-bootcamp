@@ -26,6 +26,7 @@ Pick a question and try to answer it aloud. Open the example, predict the result
 | 85–87 | [Python connections, credentials and pooling](#topic-85) |
 | 88–91 | [Psycopg cursors and transaction states](#topic-88) |
 | 92–97 | [Commit, rollback and connection lifetime](#topic-92) |
+| 98–100 | [Testing the health endpoint and understanding pytest collection](#topic-98) |
 
 ### Try the examples
 
@@ -2282,3 +2283,71 @@ The same PID is expected here because Python connects directly to PostgreSQL. A 
 </details>
 
 Further reading includes [Python's database API](https://peps.python.org/pep-0249/), [Psycopg transaction management](https://www.psycopg.org/psycopg3/docs/basic/transactions.html) and [PostgreSQL session information](https://www.postgresql.org/docs/17/functions-info.html).
+
+<a name="topic-98"></a>
+
+## 🧪 Testing the health endpoint and understanding pytest collection
+
+### 98. Why is checking only the HTTP status code insufficient?
+
+<details>
+<summary>What if the server sends HTTP 200 but says it is unhealthy?</summary>
+
+**The HTTP status tells us how the server reported the request outcome. The body tells us what the application actually returned.** Our [health test](tests/api/test_health.py) checks both.
+
+| Response from /health | Checking HTTP 200 alone | Also checking the status field equals `ok` |
+|---|---|---|
+| HTTP 200 with `{"status": "ok"}` | Pass | Pass |
+| HTTP 200 with `{"status": "unhealthy"}` | Pass | Fail |
+| HTTP 200 with `{"message": "ok"}` | Pass | Fail because `status` is missing |
+
+We tried the second case in a temporary copy of the project. The HTTP assertion passed and the new body assertion caught the incorrect value.
+
+What if the response also includes a `version` field? Checking only `status` allows that addition. Comparing the entire dictionary catches any extra field. Choose the check that matches what the API promises.
+
+</details>
+
+### 99. Why does the health test require database settings even though it never queries PostgreSQL?
+
+<details>
+<summary>What happens before the test sends its first request?</summary>
+
+**The test imports the whole FastAPI application. Python runs the top-level statements in each module it loads for the first time.** Follow the imports in our project.
+
+1. [test_health.py](tests/api/test_health.py) imports the application from [main.py](app/main.py).
+2. The application imports the [products router](app/routers/products.py) to register its routes.
+3. The router imports `get_db` from [session.py](app/db/session.py).
+4. While loading that file, Python runs `Settings()`. Pydantic immediately checks the database host, port, name, user and password.
+
+Python can load a function definition without calling the function. In this case, `get_db` never needs to run for the health request. The settings check already happened outside that function.
+
+| Experiment | Observation |
+|---|---|
+| No database settings and no local `.env` | Five missing-field errors during test collection |
+| Valid dummy settings with an unreachable database host | The health test passes |
+
+The SQLAlchemy engine can be created before a physical connection is needed. Our health handler never asks for a connection, so this endpoint can respond even when PostgreSQL is unavailable. It tells us the application can respond. Testing database availability would require a separate check.
+
+</details>
+
+### 100. Can a pytest fixture supply missing settings before a test module is imported?
+
+<details>
+<summary>Why can an automatic fixture still be too late?</summary>
+
+**A fixture can prepare values before a test runs, but pytest must first import the test module to discover that test.** This discovery phase is called collection.
+
+| Phase | What happens in our health test |
+|---|---|
+| Collection | Python imports the test file and executes its top-level imports. This is where missing settings currently stop us. |
+| Setup | pytest runs the requested fixtures and prepares the client. |
+| Test | The client requests `/health` and the assertions run. |
+| Teardown | The fixture resumes after `yield` and closes the test client. |
+
+Writing a fixture above the test in the file registers it. Its body runs later. Even `autouse=True` cannot fix a failure that occurs while importing the module during collection.
+
+One solution is to give the client fixture a settings fixture as a dependency. The settings fixture supplies test-only environment values. Then the client fixture imports the application inside its body and creates the client. Check for other top-level imports that could still load the app earlier.
+
+A useful verification is to run the tests in a fresh process without a developer's `.env`. Test-only values should be sufficient for the health test, and the suite should leave the developer's real credentials untouched.
+
+</details>
