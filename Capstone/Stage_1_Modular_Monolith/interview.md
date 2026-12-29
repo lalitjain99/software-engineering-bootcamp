@@ -27,6 +27,7 @@ Pick a question and try to answer it aloud. Open the example, predict the result
 | 88–91 | [Psycopg cursors and transaction states](#topic-88) |
 | 92–97 | [Commit, rollback and connection lifetime](#topic-92) |
 | 98–100 | [Testing the health endpoint and understanding pytest collection](#topic-98) |
+| 101–103 | [Testing the products endpoint without PostgreSQL](#topic-101) |
 
 ### Try the examples
 
@@ -2349,5 +2350,57 @@ Writing a fixture above the test in the file registers it. Its body runs later. 
 One solution is to give the client fixture a settings fixture as a dependency. The settings fixture supplies test-only environment values. Then the client fixture imports the application inside its body and creates the client. Check for other top-level imports that could still load the app earlier.
 
 A useful verification is to run the tests in a fresh process without a developer's `.env`. Test-only values should be sufficient for the health test, and the suite should leave the developer's real credentials untouched.
+
+</details>
+
+<a name="topic-101"></a>
+
+## 🧪 Testing the products endpoint without PostgreSQL
+
+### 101. Which layer asks PostgreSQL for the products?
+
+<details>
+<summary>At what point does the application actually need a database connection?</summary>
+
+**The repository asks SQLAlchemy to execute the query.** Follow one request to `GET /api/v1/products/`.
+
+1. FastAPI calls `get_db` to supply a session to the [router](app/routers/products.py).
+2. The router passes the session to the [service](app/services/products.py).
+3. The service asks the [repository](app/repositories/product_repository.py) for all products.
+4. The repository builds a statement that orders products by ID. At this point, Python has only described the query.
+5. When the repository calls `session.scalars(statement)`, SQLAlchemy obtains a connection if needed and uses Psycopg to communicate with PostgreSQL.
+
+This explains why a health request can succeed with an unreachable database. The health handler never reaches step 5.
+
+</details>
+
+### 102. Which component should we replace to test the router and service together?
+
+<details>
+<summary>Would the test catch a service that accidentally returns only the first product?</summary>
+
+**Replace the repository function and keep the router and service running.** Imagine the test supplies two product objects, Laptop and Keyboard. We expect the HTTP response to contain both.
+
+| What we replace | What happens if the real service drops Keyboard? |
+|---|---|
+| Service | The test can still pass because the replacement supplies the finished answer. |
+| Repository | The real service receives two objects. An assertion checking both products catches the missing Keyboard. |
+
+Our service imports `get_all_products` directly. Use pytest's `monkeypatch.setattr` to temporarily replace the name the service looks up, `app.services.products.get_all_products`. The replacement should accept the same `session` keyword and return a list of ORM objects. The service still has to turn them into `ProductResponse` objects.
+
+FastAPI's `dependency_overrides` works on dependencies such as `get_db`. Our service calls the repository as a regular Python function. Overriding `get_db` with a simulated session is another way to avoid PostgreSQL if we want the real repository code to run too.
+
+</details>
+
+### 103. Can dummy database settings alone prevent a query?
+
+<details>
+<summary>What if the test database happens to exist on your machine?</summary>
+
+**Environment variables choose where the application tries to connect.** With the original repository in place, the products endpoint still tries to execute the query.
+
+Suppose the fixture sets the database name to `test_db` on `localhost`. On one laptop, the request fails because PostgreSQL is stopped. On another, those credentials work and the test reads whatever rows happen to exist. Neither outcome gives us control over the test data.
+
+To test the empty response, have the replacement repository return an empty list. The real service and router should then produce HTTP 200 with `[]`. We can test this even if our development database contains three products, without deleting any of them.
 
 </details>
