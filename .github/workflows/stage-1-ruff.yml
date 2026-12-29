@@ -6,11 +6,15 @@ on:
       - 'Capstone/Stage_1_Modular_Monolith/**'
       - '.github/workflows/stage-1-ruff.yml'
       - '.pre-commit-config.yaml'
+      - 'pyproject.toml'
+      - 'uv.lock'
   pull_request:
     paths:
       - 'Capstone/Stage_1_Modular_Monolith/**'
       - '.github/workflows/stage-1-ruff.yml'
       - '.pre-commit-config.yaml'
+      - 'pyproject.toml'
+      - 'uv.lock'
   workflow_dispatch:
 
 permissions:
