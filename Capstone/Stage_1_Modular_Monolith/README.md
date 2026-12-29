@@ -33,7 +33,7 @@ Linting catches unused imports and undefined names. Formatting standardizes spac
 
 ```sh
 cd Capstone/Stage_1_Modular_Monolith
-uv run --locked python -m pytest tests/unit -q
+uv run --locked python -m pytest tests -q
 ```
 
 See the [interview questions](interview.md) for examples.
