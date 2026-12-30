@@ -1,6 +1,8 @@
 import pytest
 from fastapi.testclient import TestClient
 
+from app.models.product import Product
+
 
 @pytest.fixture
 def test_env(monkeypatch):
@@ -21,3 +23,8 @@ def client(test_env):
 
     with TestClient(app) as test_client:
         yield test_client
+
+
+@pytest.fixture
+def sample_products():
+    Product(id=1, name="Laptop", sku="LAP-001", price_minor=4500000)
