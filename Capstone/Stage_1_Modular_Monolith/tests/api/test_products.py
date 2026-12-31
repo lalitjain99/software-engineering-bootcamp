@@ -38,3 +38,6 @@ def test_get_products_returns_empty_list(client, monkeypatch):
     response = client.get("/api/v1/products/")
 
     assert response.status_code == 200
+    data = response.json()
+
+    assert data == []
