@@ -8,7 +8,7 @@ def test_get_products_returns_products(client, sample_products, monkeypatch):
 
     monkeypatch.setattr(products, "get_all_products", fake_get_all_products)
 
-    response = client.get("api/v1/products/")
+    response = client.get("/api/v1/products/")
 
     assert response.status_code == 200
     data = response.json()
@@ -27,3 +27,14 @@ def test_get_products_returns_products(client, sample_products, monkeypatch):
             "price_minor": 150000,
         },
     ]
+
+
+def test_get_products_returns_empty_list(client, monkeypatch):
+    def fake_get_all_products(session):
+        return []
+
+    monkeypatch.setattr(products, "get_all_products", fake_get_all_products)
+
+    response = client.get("/api/v1/products/")
+
+    assert response.status_code == 200
