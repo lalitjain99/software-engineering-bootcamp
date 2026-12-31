@@ -26,5 +26,8 @@ def client(test_env):
 
 
 @pytest.fixture
-def sample_products():
-    Product(id=1, name="Laptop", sku="LAP-001", price_minor=4500000)
+def sample_products() -> list[Product]:
+    return [
+        Product(id=1, name="Laptop", sku="LAP-001", price_minor=4500000),
+        Product(id=2, name="Keyboard", sku="KEY-001", price_minor=150000),
+    ]
