@@ -11,9 +11,6 @@ def get_all_products(session: Session) -> list[Product]:
 
 
 def get_product_by_id(session: Session, product_id: int) -> Product | None:
-    product = session.get(id, product_id)
-
-    if not product:
-        return None
+    product = session.get(Product.id, product_id)
 
     return product
