@@ -11,3 +11,19 @@ def test_get_products_returns_products(client, sample_products, monkeypatch):
     response = client.get("api/v1/products/")
 
     assert response.status_code == 200
+    data = response.json()
+
+    assert data == [
+        {
+            "id": 1,
+            "name": "Laptop",
+            "sku": "LAP-001",
+            "price_minor": 4500000,
+        },
+        {
+            "id": 2,
+            "name": "Keyboard",
+            "sku": "KEY-001",
+            "price_minor": 150000,
+        },
+    ]
