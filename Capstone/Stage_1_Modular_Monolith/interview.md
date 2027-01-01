@@ -28,6 +28,11 @@ Pick a question and try to answer it aloud. Open the example, predict the result
 | 92–97 | [Commit, rollback and connection lifetime](#topic-92) |
 | 98–100 | [Testing the health endpoint and understanding pytest collection](#topic-98) |
 | 101–103 | [Testing the products endpoint without PostgreSQL](#topic-101) |
+| 104–112 | [Product fixtures and monkeypatching](#topic-104) |
+| 113–119 | [Checking complete and empty responses](#topic-113) |
+| 120–127 | [Primary keys and the SQLAlchemy identity map](#topic-120) |
+| 128–137 | [Service design and missing products](#topic-128) |
+| 138–145 | [Reading and handling Python exceptions](#topic-138) |
 
 ### Try the examples
 
@@ -2386,7 +2391,7 @@ This explains why a health request can succeed with an unreachable database. The
 | Service | The test can still pass because the replacement supplies the finished answer. |
 | Repository | The real service receives two objects. An assertion checking both products catches the missing Keyboard. |
 
-Our service imports `get_all_products` directly. Use pytest's `monkeypatch.setattr` to temporarily replace the name the service looks up, `app.services.products.get_all_products`. The replacement should accept the same `session` keyword and return a list of ORM objects. The service still has to turn them into `ProductResponse` objects.
+Our service imports the repository module. In the [listing tests](tests/api/test_products.py), `products` refers to the service module. Use pytest's `monkeypatch.setattr` to replace `get_all_products` on `products.product_repository` before making the request. The replacement should accept the same `session` keyword and return a list of ORM objects. The service still has to turn them into `ProductResponse` objects.
 
 FastAPI's `dependency_overrides` works on dependencies such as `get_db`. Our service calls the repository as a regular Python function. Overriding `get_db` with a simulated session is another way to avoid PostgreSQL if we want the real repository code to run too.
 
@@ -2402,5 +2407,500 @@ FastAPI's `dependency_overrides` works on dependencies such as `get_db`. Our ser
 Suppose the fixture sets the database name to `test_db` on `localhost`. On one laptop, the request fails because PostgreSQL is stopped. On another, those credentials work and the test reads whatever rows happen to exist. Neither outcome gives us control over the test data.
 
 To test the empty response, have the replacement repository return an empty list. The real service and router should then produce HTTP 200 with `[]`. We can test this even if our development database contains three products, without deleting any of them.
+
+</details>
+
+<a name="topic-104"></a>
+
+## 🧪 Product fixtures and monkeypatching
+
+### 104. Why does sample_products return ORM objects?
+
+<details>
+<summary>What does the service receive before it converts a Laptop into JSON?</summary>
+
+**The fixture should match the repository’s output.**
+
+The [repository](app/repositories/product_repository.py) returns a list of `Product` objects. Our [fixture](tests/conftest.py) builds Laptop and Keyboard in that form. The service still has to read their attributes and build `ProductResponse` objects. Providing finished responses could hide a broken conversion.
+
+</details>
+
+### 105. Does constructing a Product insert a row?
+
+<details>
+<summary>Could a fake Laptop with ID 1 overwrite your real Laptop?</summary>
+
+**Constructing a Product creates a Python object in memory.**
+
+Defining the model registers the table description. Creating an instance gives us one object. In the usual ORM workflow, adding a new instance to a session makes it pending, flushing sends the insert, and committing makes the transaction permanent. Our fixture never adds its objects to a session.
+
+</details>
+
+### 106. Why does this fixture return a fresh list?
+
+<details>
+<summary>What if one test removes Keyboard from the list?</summary>
+
+**Building the list and both products inside the fixture gives the next test fresh data.**
+
+The default function scope runs the fixture separately for each test that requests it. Returning the same global list each time would still share changes. A simple `return` is enough here because the fixture has nothing to close. The client fixture uses `yield` so it can exit the client context after the test.
+
+</details>
+
+### 107. Does naming a function fake_get_all_products replace the original?
+
+<details>
+<summary>What if you define the fake and immediately make the request?</summary>
+
+**The name is a convention. The test must install the replacement before making the request.**
+
+In [the listing tests](tests/api/test_products.py), `monkeypatch.setattr` changes the function the service will find. Making the request first would let the original function run. Pytest restores the patched attribute during cleanup, even after a failed assertion.
+
+</details>
+
+### 108. Why define the fake inside the test?
+
+<details>
+<summary>How does it know which two products to return?</summary>
+
+**A nested function can read names from its enclosing test.**
+
+Pytest gives the test its `sample_products` list. The fake can use that list later when the service calls it. This is a closure. The empty-catalogue test can define its own fake that returns an empty list without requesting the product fixture.
+
+</details>
+
+### 109. Who supplies the session to the fake?
+
+<details>
+<summary>Why would renaming its only parameter to db_session break the test?</summary>
+
+**The service supplies the session using the keyword `session`.**
+
+Python matches keyword arguments by name. A fake accepting only `db_session` would reject the keyword `session` before its body runs. With a positional call the name could differ. The fake accepts the session and never queries it, so this request can succeed with PostgreSQL stopped.
+
+</details>
+
+### 110. Why pass the fake function without parentheses?
+
+<details>
+<summary>What would happen if the replacement were a list?</summary>
+
+**Passing the function lets the service call it later.**
+
+Calling the fake during setup without a session would immediately raise `TypeError`. Calling it with a session would produce a list. If we patched in that list, the service would try to call a list and fail. The service needs a callable that returns the list.
+
+</details>
+
+### 111. Why did a change to the import break both listing tests?
+
+<details>
+<summary>Why did pytest say the service had no attribute named get_all_products?</summary>
+
+**Patch the attribute that the running code actually reads.**
+
+Previously the service imported the function directly. It had its own name `get_all_products`. Now it imports `product_repository` and looks up the function on that module. The tests therefore patch `get_all_products` on `products.product_repository`. Importing the same repository module directly in the test also works because both references point to the same module object.
+
+</details>
+
+### 112. What can the listing tests prove about the SQL query?
+
+<details>
+<summary>Would removing ORDER BY make the fake return Keyboard first?</summary>
+
+**The fake supplies its own order, so these tests cannot verify the SQL.**
+
+The router and service run, but the real query never does. A separate integration test can insert known rows in a test database and call the actual repository. A test using the real database could survive the import refactor unchanged because it never patches that name.
+
+</details>
+
+<a name="topic-113"></a>
+
+## 📦 Checking complete and empty responses
+
+### 113. Why is a count of two products insufficient?
+
+<details>
+<summary>What if Laptop and Keyboard exchange prices?</summary>
+
+**The number of rows can be correct while individual values are wrong.**
+
+Our Laptop costs `4500000` paise and Keyboard costs `150000`. Swapping them leaves two valid positive integers and two products. Comparing the complete response catches the mistake.
+
+</details>
+
+### 114. Why write the expected response independently?
+
+<details>
+<summary>What if someone removes price_minor from ProductResponse?</summary>
+
+**An independent expectation can catch a mistake shared by the schema and service.**
+
+If the test builds its expected JSON using the same schema, both sides might silently lose the price. An expected dictionary that explicitly includes `price_minor` makes that change visible.
+
+</details>
+
+### 115. Which assertions does a complete JSON comparison cover?
+
+<details>
+<summary>Do we also need to count products and fields?</summary>
+
+**Equality with the expected list checks its length, product order, dictionary keys and values.**
+
+An extra field or a missing product fails the comparison. Reordering the keys inside a dictionary is fine. Keep the HTTP status check separate. If an exact numeric type matters, check it explicitly because Python considers `1` and `1.0` equal.
+
+</details>
+
+### 116. Why return 200 with an empty array?
+
+<details>
+<summary>What should a brand-new shop display?</summary>
+
+**The catalogue exists and the request succeeded with zero products.**
+
+Our endpoint promises a list, so a new shop returns `[]`. A client can count the results and show an empty catalogue. A 204 response has no body, so a client expecting JSON would need a separate path.
+
+</details>
+
+### 117. How does an empty array differ from null?
+
+<details>
+<summary>Can a client loop over either result?</summary>
+
+**An empty array is a collection with zero items. JSON null means no value.**
+
+In Python, decoding `[]` gives a list and a loop runs zero times. Decoding `null` gives `None`, and trying to iterate over it raises `TypeError`. Our list response schema accepts an empty list.
+
+</details>
+
+### 118. Why should a missing product ID produce a different response?
+
+<details>
+<summary>What if product 999 is absent in an otherwise busy shop?</summary>
+
+**A request for one specific product asks whether that individual resource exists.**
+
+A list query can succeed with no matches. For the planned single-product endpoint, a successful lookup that finds no product 999 should lead to HTTP 404. An unreachable database cannot tell us whether that product exists.
+
+</details>
+
+### 119. Why test the empty catalogue separately?
+
+<details>
+<summary>What if someone logs the first product’s SKU before returning the list?</summary>
+
+**Zero products exercises a path where the conversion loop never runs.**
+
+Reading the first item works for Laptop and Keyboard but raises `IndexError` for an empty list. Another bug might supply a default product and still return 200. The empty test checks both the status and `[]` so it catches both kinds of failure.
+
+</details>
+
+<a name="topic-120"></a>
+
+## 🔍 Primary keys and the SQLAlchemy identity map
+
+### 120. What does Session.get need for a product lookup?
+
+<details>
+<summary>Why did passing id or Product.id fail?</summary>
+
+**Supply the mapped class and the requested primary key value.**
+
+For Laptop, the class is `Product` and the value is `1`. SQLAlchemy already knows which column is the primary key. `Product.id` describes a column, while bare `id` normally refers to Python’s built-in function. Neither identifies the mapped class as required.
+
+</details>
+
+### 121. Can Session.get find a product by its unique SKU?
+
+<details>
+<summary>Does a unique index make LAP-001 a primary key?</summary>
+
+**Session.get uses the mapped primary key.**
+
+Our primary key is the integer ID. A unique rule prevents duplicate SKUs, but searching for `LAP-001` still needs a query that explicitly filters by SKU.
+
+</details>
+
+### 122. Why does the repository return Product or None?
+
+<details>
+<summary>How did the local lookup for ID 999 finish?</summary>
+
+**The repository reports the lookup result and leaves application policy to its caller.**
+
+ID 1 produced a `Product`. ID 999 produced `None`. The annotation `Product | None` describes both outcomes. Returning the lookup result directly covers both. A database connection failure raises an exception.
+
+</details>
+
+### 123. Why did two lookups leave one identity-map entry?
+
+<details>
+<summary>What does the key (Product, (1,), None) mean?</summary>
+
+**A session tracks a loaded object by its database identity.**
+
+The key includes the mapped class, primary key values and an optional identity token. The tuple can hold multiple columns for a composite key. Here both lookups refer to Product 1, so while the first object remains loaded, the second lookup can reuse it.
+
+</details>
+
+### 124. How do is and == differ for two products?
+
+<details>
+<summary>Does the same database ID guarantee the same Python object?</summary>
+
+**`is` checks whether two names refer to one object. `==` uses the type’s equality rules.**
+
+Our model uses default identity-based equality. In the experiment, both comparisons were true in one session. Across two independent sessions both were false, even though both `.id` values were 1. A class with custom equality rules could give a different result for `==`.
+
+</details>
+
+### 125. Why do independent sessions load separate objects?
+
+<details>
+<summary>Can the next API request rely on the previous request’s Laptop?</summary>
+
+**Each session maintains its own identity map.**
+
+Two sessions can each contain an entry for Product 1 and point to different Python objects. The integer returned by Python’s `id()` identifies a live object. The product’s `.id` identifies a database row. The numbers serve different purposes.
+
+</details>
+
+### 126. Why did three lookups issue two SELECT queries?
+
+<details>
+<summary>Predict the queries for IDs 1, 1 and 2 in a fresh session.</summary>
+
+**The second lookup reused the first live, unexpired object.**
+
+The first ID 1 lookup loaded Laptop. The second ID 1 lookup reused it. ID 2 required a query for Keyboard. A fully expired object can require a refresh. An ordinary executed SELECT still queries the database and may then reuse an existing Python object for a matching row.
+
+</details>
+
+### 127. What does cached since 1082s ago mean in the SQL log?
+
+<details>
+<summary>Why did a cached statement still appear beside SELECT?</summary>
+
+**The engine reused compiled SQL. PostgreSQL still looked up the row.**
+
+The engine can reuse the same statement structure with parameter 1 or 2. The time describes how long the compiled statement has been cached. In our experiment the second Laptop lookup produced no SELECT at all. That was the session identity map at work.
+
+</details>
+
+<a name="topic-128"></a>
+
+## 🧩 Service design and missing products
+
+### 128. Why raise ProductNotFoundError in the service?
+
+<details>
+<summary>Could returning None from a service also be reasonable?</summary>
+
+**Use an exception when this operation requires a product to exist.**
+
+An optional search could legitimately return `None`. Our single-product service promises a product on success. It turns a missing result into one named error that callers can recognize. This keeps the decision in one place.
+
+</details>
+
+### 129. Why keep HTTPException out of this service?
+
+<details>
+<summary>How might three callers handle the same missing product?</summary>
+
+**Each caller can translate the application error into its own response.**
+
+A FastAPI handler can send a 404. A background job can skip the missing item and continue. A command-line tool can display a message. None of these choices needs to be built into the service.
+
+</details>
+
+### 130. What if the router forgets to handle None?
+
+<details>
+<summary>Will FastAPI automatically choose 404?</summary>
+
+**FastAPI needs an explicit mapping for a missing product.**
+
+If a route promises `ProductResponse` and returns `None`, response validation fails and normally produces a server error. If the response allows `None`, the endpoint could send 200 with `null`. An unhandled custom exception also needs an API handler to produce the intended 404.
+
+</details>
+
+### 131. Why use a custom exception instead of ValueError?
+
+<details>
+<summary>What if two unrelated failures both use ValueError?</summary>
+
+**A named exception lets callers recognize one specific condition.**
+
+A missing product and a duplicate SKU require different responses. Catching `ProductNotFoundError` lets the handler identify a missing product without searching for words in an error message.
+
+</details>
+
+### 132. How can identical service and repository function names cause recursion?
+
+<details>
+<summary>Which function does Python find after the service defines get_product_by_id?</summary>
+
+**A later definition can replace a directly imported name in the service module.**
+
+An unqualified call may then call the service itself repeatedly until Python raises `RecursionError`. Our [service](app/services/products.py) calls through `product_repository`, which makes the intended function clear. An import alias also works.
+
+</details>
+
+### 133. Why check product is None explicitly?
+
+<details>
+<summary>Could a value be false in a condition and still be present?</summary>
+
+**The repository uses `None` as the specific signal for a missing row.**
+
+An empty list, zero and an object with custom truth rules can all be false in a condition. An explicit check communicates the exact case we handle. This also explains why an empty catalogue is still a valid result.
+
+</details>
+
+### 134. Why does the service promise ProductResponse without None?
+
+<details>
+<summary>What does a caller receive for ID 1 and ID 999?</summary>
+
+**The annotation describes normal return values.**
+
+The service converts Laptop to `ProductResponse` by reading the ORM attributes. For a missing ID it raises `ProductNotFoundError` and returns no value to the caller. A handler further up can deal with the exception.
+
+</details>
+
+### 135. Why did Python raise AttributeError before ProductNotFoundError?
+
+<details>
+<summary>What happens while evaluating product.id when product is None?</summary>
+
+**Python evaluates an exception constructor’s arguments before calling it.**
+
+The old branch tried to read `.id` from `None`. That failed before Python could construct our exception. The requested ID 999 was already available as `product_id`, so the corrected service uses that input.
+
+</details>
+
+### 136. Could a type checker have caught the earlier service bugs?
+
+<details>
+<summary>Why did the listing tests pass while the lookup was broken?</summary>
+
+**With the annotations available, a static checker can flag a missing argument and an invalid attribute access.**
+
+The repository requires both a session and an ID. Inside the missing-product branch the checker can also infer that `product` is `None`. This is called type narrowing. Our listing tests never called the new lookup. Static analysis and runtime tests answer different questions.
+
+</details>
+
+### 137. Should a connection failure become ProductNotFoundError?
+
+<details>
+<summary>What can we conclude if PostgreSQL is offline?</summary>
+
+**A failed query leaves the product’s existence unknown.**
+
+Only a completed lookup that finds no row justifies the missing-product error here. Let database failures reach the appropriate error handler. Reporting a 404 during an outage could convince a client that an existing Laptop was deleted.
+
+</details>
+
+<a name="topic-138"></a>
+
+## 🐍 Reading and handling Python exceptions
+
+### 138. Why inherit from Exception?
+
+<details>
+<summary>Should a handler for ordinary application failures catch Ctrl+C?</summary>
+
+**`Exception` is the usual base for application errors.**
+
+`BaseException` is the root of the hierarchy. `KeyboardInterrupt` and `SystemExit` sit outside the ordinary `Exception` branch so a general application handler can let interruptions and exits pass through.
+
+</details>
+
+### 139. Why pass the message to the parent constructor?
+
+<details>
+<summary>How does Python know what to display for a missing product?</summary>
+
+**The parent constructor records the arguments used by the standard exception display.**
+
+Our [exception class](app/exceptions/products.py) passes one message to its parent. For ID 999, `str(exc)` displayed `Product with ID 999 not found`. Storing a separate `.message` is optional here. It is an attribute our class defines.
+
+</details>
+
+### 140. Why store product_id when the message already includes it?
+
+<details>
+<summary>What if we change the message to Product 999 is unavailable?</summary>
+
+**Code can read the integer directly even when the wording changes.**
+
+The test can check that `exc.product_id` equals 999. A log can record that number separately. Neither needs to extract digits from a sentence. In our run, `vars(exc)` showed the two attributes we assigned, `product_id` and `message`.
+
+</details>
+
+### 141. How do raise and return change the flow?
+
+<details>
+<summary>Should the service catch the error it just raised?</summary>
+
+**A return gives the caller a result. Raising transfers control to a matching handler.**
+
+The handler might be in the same function or several calls above it. Our service has no recovery step for a missing product, so it lets the caller handle it. Catching the error just to return `None` would undo our service decision.
+
+</details>
+
+### 142. How do str(exc) and repr(exc) differ?
+
+<details>
+<summary>Which output showed the exception class in the ID 999 experiment?</summary>
+
+**`str` gives readable text. `repr` gives a representation useful for debugging.**
+
+| Expression | Observed output |
+|---|---|
+| `str(exc)` | `Product with ID 999 not found` |
+| `repr(exc)` | `ProductNotFoundError('Product with ID 999 not found')` |
+
+The representation shows the stored message. Our constructor actually expects an integer ID, so copying that representation is not a reliable way to recreate the exception. An API should only expose messages intended for its clients.
+
+</details>
+
+### 143. Why does exc.args contain a tuple with one item?
+
+<details>
+<summary>Why is there a comma after the message?</summary>
+
+**Exceptions can carry several positional arguments, and Python keeps them in a tuple.**
+
+Our constructor accepts the integer 999 and passes a single formatted message to its parent. The experiment printed `('Product with ID 999 not found',)`. The trailing comma marks a one-item tuple. The original integer remains available through `exc.product_id`.
+
+</details>
+
+### 144. Why catch ProductNotFoundError specifically?
+
+<details>
+<summary>Would a broken database connection count as passing the missing-product test?</summary>
+
+**Only the expected exception proves that the service recognized a missing product.**
+
+A broad handler that treats every exception as success could accept a database failure or the earlier `AttributeError`. Catching only `ProductNotFoundError` leaves those failures visible. Checking the ID also catches an error raised for the wrong product.
+
+</details>
+
+### 145. Why would the else block deliberately fail a test?
+
+<details>
+<summary>What if the service quietly returns None for product 999?</summary>
+
+**The `else` block runs when the `try` block reaches its end normally.**
+
+In our missing-product experiment, normal completion means the expected exception never arrived. That is why the `else` block raises `AssertionError`. If the right exception occurs, its handler checks the details and `else` is skipped. If an unrelated exception occurs, it propagates.
+
+| Local service check | Observed result |
+|---|---|
+| Existing ID 1 | A `ProductResponse` for Laptop with SKU `LAP-001` and price `4500000` paise |
+| Missing ID 999 | `ProductNotFoundError` |
+| Inspect the caught exception | ID 999, the expected message and a one-item argument tuple |
+
+These checks call the service directly. An HTTP test still needs to verify how the API translates the exception.
 
 </details>
