@@ -33,6 +33,7 @@ Pick a question and try to answer it aloud. Open the example, predict the result
 | 120–127 | [Primary keys and the SQLAlchemy identity map](#topic-120) |
 | 128–137 | [Service design and missing products](#topic-128) |
 | 138–145 | [Reading and handling Python exceptions](#topic-138) |
+| 146–149 | [Product paths, validation and missing IDs](#topic-146) |
 
 ### Try the examples
 
@@ -2902,5 +2903,62 @@ In our missing-product experiment, normal completion means the expected exceptio
 | Inspect the caught exception | ID 999, the expected message and a one-item argument tuple |
 
 These checks call the service directly. An HTTP test still needs to verify how the API translates the exception.
+
+</details>
+
+<a name="topic-146"></a>
+
+## 🛣️ Product paths, validation and missing IDs
+
+### 146. Why put product_id in the path?
+
+<details>
+<summary>What is the difference between opening Laptop and searching the catalogue?</summary>
+
+**The path identifies the individual product we want to open.** In our [router](app/routers/products.py), `GET /api/v1/products/1` asks for the one product with ID 1. The response is a single product.
+
+A future search such as `GET /api/v1/products/?name=Laptop` would filter a collection. It could match zero, one or several products and still return a list. This is a design choice that helps a client predict the response shape.
+
+</details>
+
+### 147. Why does an integer ID also need a positive-value rule?
+
+<details>
+<summary>Which of abc, -1, 0 and 1 can be parsed as integers?</summary>
+
+**An integer can be negative, zero or positive. Our API accepts only positive IDs.** The route needs both an integer annotation and a greater-than-zero rule. FastAPI lets us express this with `Annotated` and `Path` using `gt=0`.
+
+The draft left the parameter untyped. That meant even the URL segment `1` reached the service as text. The service’s own type hint does not convert a value during an ordinary Python call. The route’s `response_model` describes outgoing data.
+
+| URL segment | Integer check | Positive-value check | Call the product service? |
+|---|---|---|---|
+| `abc` | Fails | Unnecessary | No |
+| `-1` | Passes | Fails | No |
+| `0` | Passes | Fails | No |
+| `1` | Passes | Passes | Yes |
+
+</details>
+
+### 148. Should an invalid ID such as -1 return 400, 404 or 422?
+
+<details>
+<summary>How can we reject -1 before checking the products table?</summary>
+
+**FastAPI’s default request validation handler returns 422 when a declared path constraint fails.** With a positive integer rule in place, FastAPI rejects `-1` before the endpoint calls the service. Pydantic helps identify the validation error. FastAPI decides how to report it over HTTP.
+
+400 is a broader client error that an application could choose through a custom handler. For this project we keep the default. A value like 999 passes validation, so we need the lookup to learn whether it exists. If the lookup succeeds and finds no row, the intended response is 404.
+
+</details>
+
+### 149. Does FastAPI automatically turn ProductNotFoundError into a 404?
+
+<details>
+<summary>What will Swagger UI and a test see before we register a handler?</summary>
+
+**FastAPI needs an explicit rule connecting our custom exception to HTTP 404.** The [service](app/services/products.py) knows the requested product is missing. The [exception](app/exceptions/products.py) carries the ID and a message. Its class name alone gives FastAPI no HTTP status.
+
+For a missing product 999, an unhandled exception normally produces HTTP 500 in Swagger UI. The default test client re-raises the exception in the test, so pytest can show a traceback instead of returning a response object. Both observations can come from the same failure.
+
+A handler registered on the application can translate this specific exception into a 404 response. A database outage should stay separate because we could not determine whether the product exists.
 
 </details>
