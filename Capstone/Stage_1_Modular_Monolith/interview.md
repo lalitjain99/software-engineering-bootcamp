@@ -36,6 +36,7 @@ Pick a question and try to answer it aloud. Open the example, predict the result
 | 146–149 | [Product paths, validation and missing IDs](#topic-146) |
 | 150–154 | [Centralized exception handling in FastAPI](#topic-150) |
 | 155–159 | [Testing a missing product by ID](#topic-155) |
+| 160–164 | [Sharing a product lookup fixture](#topic-160) |
 
 ### Try the examples
 
@@ -3086,5 +3087,66 @@ To test the missing case, have the fake repository return `None` for 999. Let th
 **The message proves which ID the service used for the exception. The repository call is a separate step.** Imagine the service receives 999, queries 1 by mistake, then builds an error using the original 999. A fake that always returns `None` hides that mistake.
 
 One option is to check the received ID inside the fake. Another is to use the same sample lookup for both tests. If the service accidentally asks for 1, the fake finds Laptop and the expected 404 fails. A successful request for 2 should also return Keyboard, which catches a lookup hardcoded to 1.
+
+</details>
+
+<a name="topic-160"></a>
+
+## 🧪 Sharing a product lookup fixture
+
+### 160. Can a pytest fixture depend on other fixtures?
+
+<details>
+<summary>How does the fake lookup get Laptop and Keyboard if the test only requests client and mock_get_product_by_id?</summary>
+
+**Pytest prepares each fixture’s dependencies before running that fixture.** In [conftest.py](tests/conftest.py), `client` asks for `test_env` so the settings are ready before it imports the app. Similarly, `mock_get_product_by_id` asks for `sample_products` and `monkeypatch`. Pytest supplies the products and the patching tool before the fixture installs the fake.
+
+</details>
+
+### 161. Does every fixture need an explicit return value?
+
+<details>
+<summary>What value does the test receive for mock_get_product_by_id?</summary>
+
+**A fixture can finish without an explicit return. Python then supplies `None`.** The [product tests](tests/api/test_products.py) request the fixture so that pytest runs its setup. They never need to read its return value.
+
+There are two functions here. The outer fixture installs the replacement before the test. The inner fake returns a product or `None` later, when the service calls it.
+
+</details>
+
+### 162. How can a fixture help without returning or yielding anything?
+
+<details>
+<summary>Why can two tests use the same fixture yet receive different HTTP responses?</summary>
+
+**The fixture changes which function the service calls.** Its work is complete once the fake is installed. Each test then chooses its own URL.
+
+| Requested ID | Fake repository result | Expected HTTP result |
+|---|---|---|
+| 1 | Laptop | 200 with Laptop |
+| 2 | Keyboard | 200 with Keyboard |
+| 999 | No match, so `None` | 404 with the missing ID |
+
+This makes the fake sensitive to the ID. If the service mistakenly passes 1 for a request for 999, the fake returns Laptop and the 404 test fails.
+
+</details>
+
+### 163. Who restores the repository function after the test?
+
+<details>
+<summary>What if an assertion fails before the test reaches its last line?</summary>
+
+**Pytest’s `monkeypatch` fixture records the original attribute and restores it during teardown.** That cleanup runs even when an assertion fails. Our fixture can finish before the request starts because the patch stays active through the test. There is no need to add a manual undo step.
+
+</details>
+
+### 164. What does the second argument to next do?
+
+<details>
+<summary>What would happen to the 404 test if we removed the fallback?</summary>
+
+**The second argument supplies a default when the search produces no match.** For ID 2 the search skips Laptop, finds Keyboard and stops. For ID 999 it runs out of products and returns the default, `None`. That matches the real repository’s missing-row behaviour.
+
+Without the default, `next()` raises `StopIteration`. The service never receives `None`, so it never raises `ProductNotFoundError` and the intended 404 handler does not run.
 
 </details>
