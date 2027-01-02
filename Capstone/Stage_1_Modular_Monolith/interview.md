@@ -37,6 +37,7 @@ Pick a question and try to answer it aloud. Open the example, predict the result
 | 150–154 | [Centralized exception handling in FastAPI](#topic-150) |
 | 155–159 | [Testing a missing product by ID](#topic-155) |
 | 160–164 | [Sharing a product lookup fixture](#topic-160) |
+| 165–169 | [Testing invalid product IDs](#topic-165) |
 
 ### Try the examples
 
@@ -3148,5 +3149,64 @@ This makes the fake sensitive to the ID. If the service mistakenly passes 1 for 
 **The second argument supplies a default when the search produces no match.** For ID 2 the search skips Laptop, finds Keyboard and stops. For ID 999 it runs out of products and returns the default, `None`. That matches the real repository’s missing-row behaviour.
 
 Without the default, `next()` raises `StopIteration`. The service never receives `None`, so it never raises `ProductNotFoundError` and the intended 404 handler does not run.
+
+</details>
+
+<a name="topic-165"></a>
+
+## 🧪 Testing invalid product IDs
+
+### 165. Why validate the path before calling the endpoint?
+
+<details>
+<summary>What would the service receive if a client requested /api/v1/products/abc?</summary>
+
+**FastAPI checks whether the URL value satisfies the rules declared on the [route](app/routers/products.py).** The endpoint expects a positive integer. FastAPI can convert the text `2` to an integer and pass it along. It cannot convert `abc`, so it reports a validation error and skips the endpoint function.
+
+</details>
+
+### 166. Should an invalid ID trigger a product lookup?
+
+<details>
+<summary>Why do 0 and 999 take different paths?</summary>
+
+**We can reject 0 using the path rule alone.** The value 999 passes the rule, so we need a lookup to learn whether it exists. A missing row then leads to 404. A dependency such as `get_db` may still run during request preparation. Creating a session and querying for a product are separate operations.
+
+</details>
+
+### 167. How can we prove the repository function was never called?
+
+<details>
+<summary>Would a 422 response reveal an unnecessary lookup?</summary>
+
+**Replace the lookup with a test double that records calls, then verify it received none.** In the [parameterized test](tests/api/test_products.py), use pytest’s monkeypatch to install a fresh `unittest.mock.Mock` in place of `products.product_repository.get_product_by_id` before the request. After each request, use the mock’s `assert_not_called()` alongside the HTTP checks.
+
+A 422 tells us what the client received. A call check tells us whether that specific function ran. A function can run and return `None`, so inspecting the return value cannot establish that it was skipped. This check covers the named lookup only.
+
+</details>
+
+### 168. Why do three different inputs produce 422 but different error types?
+
+<details>
+<summary>Which values can be converted to integers?</summary>
+
+**The HTTP status groups validation failures together. The error type identifies the failed rule.**
+
+| Input | What failed? | Expected error type |
+|---|---|---|
+| `-1` | It is below the allowed range. | `greater_than` |
+| `0` | The lower boundary is excluded. | `greater_than` |
+| `abc` | The text cannot be parsed as an integer. | `int_parsing` |
+
+All three errors should point to `["path", "product_id"]`. If checking both location and type, look for them on the same error entry. There is no need to depend on the exact English message.
+
+</details>
+
+### 169. Why test the endpoint if we already test Pydantic schemas?
+
+<details>
+<summary>What happens if someone changes the path rule to allow zero?</summary>
+
+**Schema tests check model fields. API tests also check how the route handles an actual request.** Imagine changing the path rule from greater than zero to greater than or equal to zero. Neither `ProductCreate` nor `ProductResponse` changed, so their tests can stay green. The request for `/api/v1/products/0` would reach the service and the API test would catch the regression.
 
 </details>
