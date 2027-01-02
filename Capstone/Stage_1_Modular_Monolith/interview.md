@@ -34,6 +34,7 @@ Pick a question and try to answer it aloud. Open the example, predict the result
 | 128–137 | [Service design and missing products](#topic-128) |
 | 138–145 | [Reading and handling Python exceptions](#topic-138) |
 | 146–149 | [Product paths, validation and missing IDs](#topic-146) |
+| 150–154 | [Centralized exception handling in FastAPI](#topic-150) |
 
 ### Try the examples
 
@@ -2960,5 +2961,78 @@ The draft left the parameter untyped. That meant even the URL segment `1` reache
 For a missing product 999, an unhandled exception normally produces HTTP 500 in Swagger UI. The default test client re-raises the exception in the test, so pytest can show a traceback instead of returning a response object. Both observations can come from the same failure.
 
 A handler registered on the application can translate this specific exception into a 404 response. A database outage should stay separate because we could not determine whether the product exists.
+
+</details>
+
+<a name="topic-150"></a>
+
+## 🧭 Centralized exception handling in FastAPI
+
+### 150. How does FastAPI choose the handler for a missing product?
+
+<details>
+<summary>How did the same request for product 999 change from 500 to 404?</summary>
+
+**The decorator registers a handler for an exception class.** In [main.py](app/main.py) we registered a function for `ProductNotFoundError`. The [service](app/services/products.py) raises that exception when the repository finds no row. As it travels back through the router, FastAPI’s exception handling machinery finds the registered handler and calls it.
+
+The handler chooses HTTP 404 and supplies the message. Renaming the function to `product_not_found_handler` would leave the mapping intact. The decorator identifies the exception class, and the function name is for the reader.
+
+</details>
+
+### 151. Why accept a Request if the handler only uses the exception?
+
+<details>
+<summary>What could the request tell us that product_id alone cannot?</summary>
+
+**FastAPI passes both the current request and the exception when calling an HTTP exception handler.** Keep both parameters even if the handler only needs one today.
+
+Imagine a future delete endpoint. Both a lookup and a deletion could raise the same error for ID 999. The exception tells us which product was missing. The request tells us whether the caller used GET or DELETE and which path they called. That context is useful in a log while the client can receive the same short message.
+
+</details>
+
+### 152. Why return JSONResponse when a regular endpoint can return a dictionary?
+
+<details>
+<summary>Why can the health endpoint return a dictionary directly?</summary>
+
+**FastAPI converts ordinary endpoint results into HTTP responses. An exception handler supplies the response itself.** When the service raises, the endpoint never reaches its normal return. The handler must return a response object.
+
+For product 999, `JSONResponse` combines three pieces the client needs.
+
+| Part | Example |
+|---|---|
+| Status | 404 |
+| Content type | `application/json` |
+| Body | `{"detail": "Product with ID 999 not found"}` |
+
+The dictionary supplies the body data. The response object takes care of encoding it and sending it with the chosen status and headers. Other response types are available if the API needs a different format.
+
+</details>
+
+### 153. Why centralize this rule instead of repeating try-except blocks?
+
+<details>
+<summary>What if the team decides to include a product ID field in every missing-product response?</summary>
+
+**One handler gives each route the same rule for translating the exception into HTTP.** A future update or delete operation could raise the same error. Changing the shared handler would update all three responses together. With separate handlers in each route, one might still send an older error format.
+
+A local handler is useful when the caller has a different recovery action. For example, a background import might skip the missing item and continue processing the next row.
+
+</details>
+
+### 154. What goes wrong if a catch-all handler reports every unexpected error as 404?
+
+<details>
+<summary>Would a PostgreSQL outage prove that product 999 is missing?</summary>
+
+**A failed lookup can leave us unsure whether the product exists.** If a connection fails, telling a client that a product was deleted could lead them to remove a valid item from their catalogue.
+
+| What happened? | Appropriate outcome in our API |
+|---|---|
+| The ID is zero or negative | FastAPI rejects the request with 422 |
+| The lookup succeeds and finds no matching row | Our specific handler returns 404 |
+| A programming error prevents the lookup | Report a server error, normally 500 |
+
+To test the missing case, have the fake repository return `None` for 999. Let the real service raise the exception. Check the HTTP status and the full message. A generic 404 for a misspelled URL should fail that test.
 
 </details>
