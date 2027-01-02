@@ -35,6 +35,7 @@ Pick a question and try to answer it aloud. Open the example, predict the result
 | 138–145 | [Reading and handling Python exceptions](#topic-138) |
 | 146–149 | [Product paths, validation and missing IDs](#topic-146) |
 | 150–154 | [Centralized exception handling in FastAPI](#topic-150) |
+| 155–159 | [Testing a missing product by ID](#topic-155) |
 
 ### Try the examples
 
@@ -3034,5 +3035,56 @@ A local handler is useful when the caller has a different recovery action. For e
 | A programming error prevents the lookup | Report a server error, normally 500 |
 
 To test the missing case, have the fake repository return `None` for 999. Let the real service raise the exception. Check the HTTP status and the full message. A generic 404 for a misspelled URL should fail that test.
+
+</details>
+
+<a name="topic-155"></a>
+
+## 🧪 Testing a missing product by ID
+
+### 155. What should the fake repository return for a missing product?
+
+<details>
+<summary>What did the real repository return for ID 999 in our Python shell?</summary>
+
+**Return `None` to simulate a successful lookup that found no row.** The [API test](tests/api/test_products.py) replaces only the repository lookup. The real service then decides what a missing result means, and the real HTTP handler chooses the response.
+
+</details>
+
+### 156. What would we miss if the fake raised ProductNotFoundError itself?
+
+<details>
+<summary>Imagine someone removes the missing-product check from the service.</summary>
+
+**The test could pass even after the service lost its missing-product check.** If the fake raises immediately, execution jumps to the handler before the service examines the result. Returning `None` makes the service responsible for recognizing the missing product and attaching the requested ID to the error.
+
+</details>
+
+### 157. Why check the full response body as well as 404?
+
+<details>
+<summary>What if we accidentally request /api/v1/producs/999?</summary>
+
+**An unknown URL can also produce a 404.** A typo can give a generic “Not Found” response without reaching the service. Checking that the body equals `{"detail": "Product with ID 999 not found"}` catches the typo and verifies which product the message identifies.
+
+</details>
+
+### 158. What happens to the test if the exception handler is removed?
+
+<details>
+<summary>Why could Swagger show 500 while pytest reports ProductNotFoundError?</summary>
+
+**The default TestClient re-raises an unhandled application exception in the test.** The request can fail before the test receives a response to inspect. A client talking to the running server normally receives HTTP 500. Keeping the default test behaviour makes the original failure visible in the traceback.
+
+</details>
+
+### 159. Does seeing 999 in the message prove the repository received 999?
+
+<details>
+<summary>What if the service always asks the repository for ID 1?</summary>
+
+**The message proves which ID the service used for the exception. The repository call is a separate step.** Imagine the service receives 999, queries 1 by mistake, then builds an error using the original 999. A fake that always returns `None` hides that mistake.
+
+One option is to check the received ID inside the fake. Another is to use the same sample lookup for both tests. If the service accidentally asks for 1, the fake finds Laptop and the expected 404 fails. A successful request for 2 should also return Keyboard, which catches a lookup hardcoded to 1.
 
 </details>
