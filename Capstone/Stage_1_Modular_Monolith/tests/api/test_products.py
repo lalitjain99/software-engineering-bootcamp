@@ -45,3 +45,20 @@ def test_get_products_returns_empty_list(client, monkeypatch):
     data = response.json()
 
     assert data == []
+
+
+def test_get_product_by_id_returns_product(client, sample_products, monkeypatch):
+    def fake_get_product_by_id(session, product_id):
+        return sample_products[0]
+
+    monkeypatch.setattr(
+        products.product_repository, "get_product_by_id", fake_get_product_by_id
+    )
+
+    response = client.get("/api/v1/products/1")
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert data == {"id": 1, "name": "Laptop", "sku": "LAP-001", "price_minor": 4500000}

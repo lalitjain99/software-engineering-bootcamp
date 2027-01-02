@@ -10,10 +10,10 @@ app.include_router(products.router, prefix="/api/v1")
 
 
 @app.exception_handler(ProductNotFoundError)
-async def Product_Not_Found_handler(request: Request, exc: ProductNotFoundError):
+async def product_not_found_handler(request: Request, exc: ProductNotFoundError):
     return JSONResponse(
         status_code=status.HTTP_404_NOT_FOUND,
-        content={"detail": f"Product with ID {exc.product_id} not found"},
+        content={"detail": str(exc)},
     )
 
 
