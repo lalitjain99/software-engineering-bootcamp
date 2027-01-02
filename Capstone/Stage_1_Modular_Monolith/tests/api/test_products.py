@@ -1,3 +1,5 @@
+import pytest
+
 from app.services import products
 
 
@@ -68,3 +70,21 @@ def test_get_product_by_id_returns_404_when_product_not_found(
     data = response.json()
 
     assert data == {"detail": "Product with ID 999 not found"}
+
+
+@pytest.mark.parametrize(
+    "product_id, expected_error_code",
+    [
+        pytest.param(-1, 422, id="negative_product_id"),
+        pytest.param(0, 422, id="zero_product_id"),
+        pytest.param("abc", 422, id="non-integer_product_id"),
+    ],
+)
+def test_get_product_by_id_rejects_invalid_id(client, product_id, expected_error_code):
+
+    response = client.get(f"/api/v1/products/{product_id}")
+
+    assert response.status_code == expected_error_code
+
+    data = response.json()
+    assert ["path", "product_id"] in [error["loc"] for error in data["detail"]]
